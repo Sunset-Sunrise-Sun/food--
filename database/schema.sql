@@ -1,10 +1,13 @@
 -- 中深觅食 MySQL 建表草案 V1.0
 -- 目标：MySQL 8.0；最终版本待确认。
 -- 说明：
--- 1. 评分范围暂以 1~5 为示例，需项目组确认。
+-- 1. 初始评分和用户评分范围已确认采用 1~5。
 -- 2. UNIQUE(user_id, dish_id) 表示每人每道菜一条有效评分，是否允许修改仍待确认。
 -- 3. INITIAL_SCORE_WEIGHT 由后端配置提供，不写死在数据库中。
 -- 4. 图片仅保存相对路径；文件放在后端 uploads/，不建立图片表。
+-- 5. restaurant 与 dish 的 import_code 是初始采集编号，可空唯一；用户投稿记录允许为 NULL。
+-- 6. 餐厅经纬度和校区固定参考坐标统一按 WGS-84 解释；地图接口需要其他坐标系时必须显式转换。
+-- 7. 团队坐标采集网页尚未实现；浏览器定位需 HTTPS、用户授权，并完成中国大陆真机验证。
 -- 5. openid 预留，微信登录和认证流程待确认。
 
 CREATE DATABASE IF NOT EXISTS zhongshen_food
@@ -35,10 +38,14 @@ CREATE TABLE category (
 
 CREATE TABLE restaurant (
   restaurant_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  import_code VARCHAR(32) NULL UNIQUE,
   name VARCHAR(100) NOT NULL,
   address VARCHAR(255) NOT NULL,
-  latitude DECIMAL(10,7) NOT NULL,
-  longitude DECIMAL(10,7) NOT NULL,
+  latitude DECIMAL(10,7) NOT NULL COMMENT 'WGS-84 latitude in decimal degrees',
+  longitude DECIMAL(10,7) NOT NULL COMMENT 'WGS-84 longitude in decimal degrees',
+  location_source VARCHAR(50) NULL,
+  location_accuracy_m DECIMAL(8,2) NULL COMMENT 'Reported horizontal accuracy radius in meters',
+  location_note VARCHAR(500) NULL,
   description TEXT NULL,
   cover_image_path VARCHAR(500) NULL,
   status ENUM('active','offline') NOT NULL DEFAULT 'active',
@@ -52,11 +59,13 @@ CREATE TABLE restaurant (
   CONSTRAINT fk_restaurant_created_by FOREIGN KEY (created_by) REFERENCES app_user(user_id) ON DELETE SET NULL,
   CONSTRAINT fk_restaurant_updated_by FOREIGN KEY (updated_by) REFERENCES app_user(user_id) ON DELETE SET NULL,
   CONSTRAINT chk_restaurant_lat CHECK (latitude BETWEEN -90 AND 90),
-  CONSTRAINT chk_restaurant_lon CHECK (longitude BETWEEN -180 AND 180)
+  CONSTRAINT chk_restaurant_lon CHECK (longitude BETWEEN -180 AND 180),
+  CONSTRAINT chk_restaurant_accuracy CHECK (location_accuracy_m IS NULL OR location_accuracy_m >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE dish (
   dish_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  import_code VARCHAR(32) NULL UNIQUE,
   restaurant_id BIGINT UNSIGNED NOT NULL,
   category_id INT UNSIGNED NOT NULL,
   dish_name VARCHAR(100) NOT NULL,
@@ -109,8 +118,11 @@ CREATE TABLE restaurant_submission (
   user_id BIGINT UNSIGNED NOT NULL,
   name VARCHAR(100) NOT NULL,
   address VARCHAR(255) NOT NULL,
-  latitude DECIMAL(10,7) NOT NULL,
-  longitude DECIMAL(10,7) NOT NULL,
+  latitude DECIMAL(10,7) NOT NULL COMMENT 'WGS-84 latitude in decimal degrees',
+  longitude DECIMAL(10,7) NOT NULL COMMENT 'WGS-84 longitude in decimal degrees',
+  location_source VARCHAR(50) NULL,
+  location_accuracy_m DECIMAL(8,2) NULL COMMENT 'Reported horizontal accuracy radius in meters',
+  location_note VARCHAR(500) NULL,
   description TEXT NULL,
   cover_image_path VARCHAR(500) NULL,
   status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
@@ -126,7 +138,8 @@ CREATE TABLE restaurant_submission (
   CONSTRAINT fk_rest_submit_reviewer FOREIGN KEY (reviewer_id) REFERENCES app_user(user_id) ON DELETE SET NULL,
   CONSTRAINT fk_rest_submit_approved FOREIGN KEY (approved_restaurant_id) REFERENCES restaurant(restaurant_id) ON DELETE RESTRICT,
   CONSTRAINT chk_rest_submit_lat CHECK (latitude BETWEEN -90 AND 90),
-  CONSTRAINT chk_rest_submit_lon CHECK (longitude BETWEEN -180 AND 180)
+  CONSTRAINT chk_rest_submit_lon CHECK (longitude BETWEEN -180 AND 180),
+  CONSTRAINT chk_rest_submit_accuracy CHECK (location_accuracy_m IS NULL OR location_accuracy_m >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE dish_submission (
