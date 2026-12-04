@@ -7,7 +7,7 @@
 -- 4. 图片仅保存相对路径；文件放在后端 uploads/，不建立图片表。
 -- 5. restaurant 与 dish 的 import_code 是初始采集编号，可空唯一；用户投稿记录允许为 NULL。
 -- 6. 餐厅经纬度和校区固定参考坐标统一按 WGS-84 解释；地图接口需要其他坐标系时必须显式转换。
--- 7. 团队坐标采集网页尚未实现；浏览器定位需 HTTPS、用户授权，并完成中国大陆真机验证。
+-- 7. 团队初始餐厅坐标采集使用现有手机定位工具；入库前统一为 WGS-84，POI/手动选点无明确 accuracy 时不填写 location_accuracy_m。
 -- 8. openid 预留，微信登录和认证流程待确认。
 
 CREATE DATABASE IF NOT EXISTS zhongshen_food
