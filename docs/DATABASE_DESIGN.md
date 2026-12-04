@@ -42,8 +42,8 @@ category_id 主键；category_name 唯一；description、status、sort_order。
 - import_code：初始数据采集编号，例如 R0001；可空唯一。初始导入数据必须填写，用户投稿转正式数据时允许为 NULL。
 - name、address：餐厅名称和详细地址。
 - latitude、longitude：WGS-84 十进制度数，分别为纬度和经度。
-- location_source：位置来源，例如 browser_geolocation、manual_map_pick、admin_verified。
-- location_accuracy_m：采集工具提供的水平精度半径，单位米；可空，不代表真实误差保证。
+- location_source：位置来源，例如 third_party_poi_search、third_party_map_pick、third_party_current_location、admin_verified。
+- location_accuracy_m：仅记录采集工具明确提供的现场定位水平精度，单位米；可空。地图 POI 搜索或手动选点未提供精度时留空，不将地图点位误差当作 GPS accuracy。
 - location_note：入口、商场楼层、店铺号等位置备注。
 - description：餐厅介绍。
 - cover_image_path：单张封面图相对路径。
@@ -110,13 +110,13 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 
 - restaurant.latitude / restaurant.longitude 保存 WGS-84 十进制度数。
 - restaurant_submission 的经纬度也必须按 WGS-84 解释；若客户端地图选择器返回 GCJ-02 或 BD-09，必须显式转换后再提交，不能直接写入。
-- location_accuracy_m 保存定位工具报告的精度半径（米）；该值是设备/浏览器报告，不等于绝对误差保证。
-- location_source 记录采集来源；location_note 记录实际入口、商场楼层等补充信息。
-- 餐厅位置采集拟采用独立手机网页，通过浏览器 Geolocation API 获取 WGS-84 经纬度、accuracy 和采集时间；网页尚未开发。
-- 浏览器 Geolocation API 需要 HTTPS 安全上下文和用户明确授权；在中国大陆不同设备/浏览器上的定位服务可用性必须真机测试。不得把 API 标准支持等同于所有手机定位一定成功。
-- 若使用百度/高德/腾讯等定位 SDK 或地图拾取工具作为备用，必须记录其输出坐标系，并在导入前显式转换为 WGS-84。
+- location_accuracy_m 仅保存定位工具明确报告的现场定位精度（米）；该值是工具提供的估计精度，不是绝对误差保证。搜索 POI 或手动地图选点没有明确 accuracy 时留空。
+- location_source 记录采集来源；location_note 记录实际入口、商场楼层、店铺号等补充信息。
+- 团队初始餐厅坐标采集使用现有手机定位小程序/地图工具，不开发独立手机网页。工具支持搜索已收录 POI、选择正确分店，或在工具地图内手动选取点位；其可选范围受地图数据覆盖限制。
+- 采集时优先读取工具明确标注的 WGS-84 坐标。若工具仅提供 GCJ-02 或 BD-09，必须记录原始坐标系并显式转换为 WGS-84 后再入库，禁止混存。
+- 搜索 POI 和手动地图选点得到的是地图点位，不等同于设备 GPS 现场定位；不得把 POI 的地图位置精度填写为 location_accuracy_m。
 - 距离中心是后端配置的中山大学深圳校区固定 WGS-84 坐标；该精确坐标尚未录入。
-- 不使用用户 GPS。
+- 不使用普通小程序用户 GPS 作为距离基准；团队采集时可按工具能力使用现场定位，但不得改变产品距离中心。
 - 不设置半径过滤；对全部有效餐厅计算距离并排序。
 - 可用 Haversine 公式估算球面距离，地球半径约 6371 km。
 - 导航继续采用微信小程序原生 MapContext.openMapApp() 拉起外部地图 APP；其对 WGS-84 坐标的处理和不同地图 APP 的定位结果必须真机验证。未验证前，不得宣称坐标一定无需转换。
@@ -152,8 +152,8 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 4. 分类管理权限。
 5. 驳回后重提规则。
 6. 中山大学深圳校区固定 WGS-84 坐标。
-7. 手机坐标采集网页在华为/iPhone/其他 Android 上的实测兼容性和精度验收阈值。
-8. 坐标采集网页的 HTTPS 托管、域名、服务器、备案适用性和成本。
+7. 现有定位工具的 POI 覆盖范围、同名分店识别和未收录餐厅的补充采集办法。
+8. 定位工具的坐标系输出与 WGS-84 转换核验。
 9. MapContext.openMapApp() 对 WGS-84 的兼容性及必要的地图坐标适配方案。
 10. 图片上传大小、压缩、格式兼容策略。
 11. 部署域名、备份频率与保留周期。
