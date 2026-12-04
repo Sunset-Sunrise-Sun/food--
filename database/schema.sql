@@ -1,4 +1,4 @@
--- 中深觅食 MySQL 建表草案 V1.0
+-- 中深觅食 MySQL 建表草案 V1.1
 -- 目标：MySQL 8.0；最终版本待确认。
 -- 说明：
 -- 1. 初始评分和用户评分范围已确认采用 1~5。
@@ -8,7 +8,7 @@
 -- 5. restaurant 与 dish 的 import_code 是初始采集编号，可空唯一；用户投稿记录允许为 NULL。
 -- 6. 餐厅经纬度和校区固定参考坐标统一按 WGS-84 解释；地图接口需要其他坐标系时必须显式转换。
 -- 7. 团队坐标采集网页尚未实现；浏览器定位需 HTTPS、用户授权，并完成中国大陆真机验证。
--- 5. openid 预留，微信登录和认证流程待确认。
+-- 8. openid 预留，微信登录和认证流程待确认。
 
 CREATE DATABASE IF NOT EXISTS zhongshen_food
   DEFAULT CHARACTER SET utf8mb4
