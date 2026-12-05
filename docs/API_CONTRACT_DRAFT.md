@@ -15,7 +15,7 @@
 | POST | /api/submissions/dishes | 新菜品投稿 | dish_submission |
 | GET | /api/me/submissions | 查看个人投稿 | 两类投稿表 |
 | GET | /api/admin/submissions | 管理员待审核列表 | 两类投稿表 |
-| POST | /api/admin/submissions/restaurants/{id}/approve | 补齐并校验 WGS-84 坐标后审核通过餐厅投稿 | restaurant_submission、restaurant |
+| POST | /api/admin/submissions/restaurants/{id}/approve | 接收管理员选定的 WGS-84 坐标并审核通过餐厅投稿 | restaurant_submission、restaurant |
 | POST | /api/admin/submissions/restaurants/{id}/reject | 驳回餐厅投稿 | restaurant_submission |
 | POST | /api/admin/submissions/dishes/{id}/approve | 审核通过菜品投稿 | dish_submission、dish |
 | POST | /api/admin/submissions/dishes/{id}/reject | 驳回菜品投稿 | dish_submission |
@@ -34,7 +34,7 @@
 
 用户主动切换「按当前位置排序」时，前端调用 `wx.getLocation({ type: 'wgs84' })` 一次性获取位置，在本地对完整有效餐厅集合计算 Haversine 直线距离并排序；用户坐标不得出现在任何后端请求中，也不得保存或持续跟踪。拒绝授权或定位失败时保留校区中心排序。若接口分页，前端须取得完整集合后再排序。
 
-新餐厅投稿请求不要求 latitude、longitude。管理员审核时通过地图搜索店名并选择正确门店；若使用 `wx.chooseLocation`，返回 GCJ-02，须转换为 WGS-84 后再补入投稿记录。地图 POI 搜索没有 GPS accuracy，`location_accuracy_m` 留空。审核通过接口必须校验 WGS-84 坐标有效且非空，才能创建正式 restaurant 记录。
+新餐厅投稿请求不要求 latitude、longitude。管理员审核时通过地图搜索店名并选择正确门店；若使用 `wx.chooseLocation`，返回 GCJ-02，须转换为 WGS-84 后再提交。管理员点击审核通过时，在请求体中提交 WGS-84 `latitude`、`longitude` 和 `location_source=admin_map_poi_search`；后端校验坐标有效且非空，在同一事务中补入投稿记录并创建正式 restaurant 记录。地图 POI 搜索没有 GPS accuracy，`location_accuracy_m` 留空。
 
 前端调用微信 MapContext.openMapApp() 前，必须依据真机验证结果处理坐标兼容性。不得未经验证就把 WGS-84 坐标直接传给地图调用接口并宣称一定准确。
 
