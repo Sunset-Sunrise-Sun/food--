@@ -1,5 +1,5 @@
 -- 中深觅食 MySQL 建表草案 V1.1
--- 目标：MySQL 8.0；最终版本待确认。
+-- 目标：MySQL 8.0.16+；CHECK 约束从 8.0.16 起才会实际执行，精确版本待确认。
 -- 说明：
 -- 1. 初始评分和用户评分范围已确认采用 1~5。
 -- 2. UNIQUE(user_id, dish_id) 表示每人每道菜一条有效评分，是否允许修改仍待确认。
@@ -7,8 +7,9 @@
 -- 4. 图片仅保存相对路径；文件放在后端 uploads/，不建立图片表。
 -- 5. restaurant 与 dish 的 import_code 是初始采集编号，可空唯一；用户投稿记录允许为 NULL。
 -- 6. 餐厅经纬度和校区固定参考坐标统一按 WGS-84 解释；地图接口需要其他坐标系时必须显式转换。
--- 7. 团队坐标采集网页尚未实现；浏览器定位需 HTTPS、用户授权，并完成中国大陆真机验证。
--- 8. openid 预留，微信登录和认证流程待确认。
+-- 7. 团队初始餐厅坐标使用「经纬度查询定位助手」采集；用户投稿不需坐标，管理员地图搜索店名补录，坐标统一为 WGS-84。
+-- 8. 默认按校区固定参考点排序；用户可主动切换当前位置排序，用户坐标只在前端本地使用。
+-- 9. openid 预留，微信登录和认证流程待确认。
 
 CREATE DATABASE IF NOT EXISTS zhongshen_food
   DEFAULT CHARACTER SET utf8mb4
@@ -118,10 +119,10 @@ CREATE TABLE restaurant_submission (
   user_id BIGINT UNSIGNED NOT NULL,
   name VARCHAR(100) NOT NULL,
   address VARCHAR(255) NOT NULL,
-  latitude DECIMAL(10,7) NOT NULL COMMENT 'WGS-84 latitude in decimal degrees',
-  longitude DECIMAL(10,7) NOT NULL COMMENT 'WGS-84 longitude in decimal degrees',
-  location_source VARCHAR(50) NULL,
-  location_accuracy_m DECIMAL(8,2) NULL COMMENT 'Reported horizontal accuracy radius in meters',
+  latitude DECIMAL(10,7) NULL COMMENT 'Optional WGS-84 latitude; admin fills before approval',
+  longitude DECIMAL(10,7) NULL COMMENT 'Optional WGS-84 longitude; admin fills before approval',
+  location_source VARCHAR(50) NULL COMMENT 'e.g. admin_map_poi_search',
+  location_accuracy_m DECIMAL(8,2) NULL COMMENT 'Reported on-site accuracy; NULL for map POI search',
   location_note VARCHAR(500) NULL,
   description TEXT NULL,
   cover_image_path VARCHAR(500) NULL,
@@ -137,8 +138,9 @@ CREATE TABLE restaurant_submission (
   CONSTRAINT fk_rest_submit_user FOREIGN KEY (user_id) REFERENCES app_user(user_id) ON DELETE RESTRICT,
   CONSTRAINT fk_rest_submit_reviewer FOREIGN KEY (reviewer_id) REFERENCES app_user(user_id) ON DELETE SET NULL,
   CONSTRAINT fk_rest_submit_approved FOREIGN KEY (approved_restaurant_id) REFERENCES restaurant(restaurant_id) ON DELETE RESTRICT,
-  CONSTRAINT chk_rest_submit_lat CHECK (latitude BETWEEN -90 AND 90),
-  CONSTRAINT chk_rest_submit_lon CHECK (longitude BETWEEN -180 AND 180),
+  CONSTRAINT chk_rest_submit_lat CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
+  CONSTRAINT chk_rest_submit_lon CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
+  CONSTRAINT chk_rest_submit_coords_pair CHECK ((latitude IS NULL AND longitude IS NULL) OR (latitude IS NOT NULL AND longitude IS NOT NULL)),
   CONSTRAINT chk_rest_submit_accuracy CHECK (location_accuracy_m IS NULL OR location_accuracy_m >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -173,4 +175,6 @@ CREATE TABLE dish_submission (
 -- 1. 审核通过时正式数据 INSERT 与投稿 UPDATE 必须在同一事务中完成。
 -- 2. 审核人是否为 admin、餐厅是否 active 等业务规则由后端校验。
 -- 3. 普通用户端只查询 active 餐厅和 active 菜品；餐厅下架时其菜品也不应展示。
--- 4. 餐厅距离以固定校区坐标计算，不设置半径过滤。
+-- 4. 默认餐厅距离按固定校区参考点计算；用户主动选择当前位置排序时，仅在前端本地计算，不上传或保存用户坐标。
+-- 5. restaurant 正式表坐标必填；restaurant_submission 待审核坐标可空，管理员地图搜索补录并转换为 WGS-84 后才能通过审核。
+-- 6. 不设置初始采集半径或运行时距离半径过滤。

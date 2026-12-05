@@ -24,6 +24,7 @@ erDiagram
 - 用户收藏餐厅通过 favorite 关联表实现多对多。
 - 用户评分菜品通过 dish_rating 记录。
 - 餐厅投稿和菜品投稿分开审核。
+- 新餐厅投稿的 latitude、longitude 在待审核阶段允许为空；管理员通过地图搜索店名补充并转换为 WGS-84 后，才能创建坐标必填的正式 restaurant 记录。
 - 投稿通过后关联一条正式记录；审核字段保留在投稿记录中。
 
 > 图为业务关系图。实际外键、唯一约束以 database/schema.sql 为准。
