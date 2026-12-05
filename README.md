@@ -42,7 +42,7 @@
 | 文档 | 内容 |
 |---|---|
 | [产品需求说明](docs/PRODUCT_SPEC.md) | 产品定位、用户端/管理端功能、业务流程和已确认规则 |
-| [数据库设计说明](docs/DATABASE_DESIGN.md) | 8 张核心表、字段、关系、评分、距离、坐标和约束 |
+| [数据库设计说明](docs/DATABASE_DESIGN.md) | V1.0 13 张业务表、字段、关系、评分、距离、坐标和约束 |
 | [ER 图](docs/ER_DIAGRAM.md) | Mermaid 实体关系图及关系说明 |
 | [图片存储规范](docs/IMAGE_STORAGE.md) | 图片上传、路径、格式兼容、初始数据图片命名和备份 |
 | [数据采集规范](docs/DATA_COLLECTION_SPEC.md) | Excel 工作表、编号、图片目录、坐标采集和导入规则 |
@@ -50,7 +50,7 @@
 | [API 契约草案](docs/API_CONTRACT_DRAFT.md) | 前后端接口清单；尚未冻结 |
 | [开发协作规则](docs/DEVELOPMENT_RULES.md) | 团队分工、Agent 工作约束和开发原则 |
 | [决策与待确认事项](docs/DECISIONS.md) | 已确认决策、建议方案及未决问题 |
-| [MySQL 建表 SQL](database/schema.sql) | MySQL 8.0 目标版本的 8 张核心表 DDL 草案 |
+| [MySQL 建表 SQL](database/schema.sql) | 旧版八表 DDL 草案；V1.0 最终 SQL 须基于已验收数据库交付物增量合并，不能直接覆盖 |
 
 ## 数据库概览
 
