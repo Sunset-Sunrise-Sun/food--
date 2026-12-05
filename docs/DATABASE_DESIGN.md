@@ -42,7 +42,7 @@ category_id 主键；category_name 唯一；description、status、sort_order。
 - import_code：初始数据采集编号，例如 R0001；可空唯一。初始导入数据必须填写，用户投稿转正式数据时允许为 NULL。
 - name、address：餐厅名称和详细地址。
 - latitude、longitude：WGS-84 十进制度数，分别为纬度和经度。
-- location_source：位置来源，例如 third_party_poi_search、third_party_map_pick、third_party_current_location、admin_verified。
+- location_source：位置来源，例如 team_location_helper_current、team_location_helper_nearby_pick、admin_map_poi_search、admin_verified。
 - location_accuracy_m：仅记录采集工具明确提供的现场定位水平精度，单位米；可空。地图 POI 搜索或手动选点未提供精度时留空，不将地图点位误差当作 GPS accuracy。
 - location_note：入口、商场楼层、店铺号等位置备注。
 - description：餐厅介绍。
@@ -68,7 +68,7 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 
 ### restaurant_submission
 
-保存投稿人、餐厅名称/地址/WGS-84 经纬度/介绍、可选 location_source、location_accuracy_m、location_note、cover_image_path、状态、审核人、审核意见、审核时间，以及通过后关联的正式餐厅 ID。投稿数据通过审核后复制到正式 restaurant 记录；采集来源和精度信息可一并保留。
+保存投稿人、餐厅名称/地址、可空的 WGS-84 经纬度、可选 location_source、location_accuracy_m、location_note、介绍、cover_image_path、状态、审核人、审核意见、审核时间，以及通过后关联的正式餐厅 ID。用户投稿时不要求提供坐标；管理员审核时通过地图搜索店名并选择正确门店，转换为 WGS-84 后补入投稿记录。正式 restaurant.latitude/longitude 仍为 NOT NULL，坐标未补齐或无效时不得审核通过。地图 POI 搜索没有 GPS accuracy，location_accuracy_m 留空。
 
 ### dish_submission
 
@@ -108,20 +108,28 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 
 ## 7. 地理位置与距离计算
 
-- restaurant.latitude / restaurant.longitude 保存 WGS-84 十进制度数。
-- restaurant_submission 的经纬度也必须按 WGS-84 解释；若客户端地图选择器返回 GCJ-02 或 BD-09，必须显式转换后再提交，不能直接写入。
-- location_accuracy_m 仅保存定位工具明确报告的现场定位精度（米）；该值是工具提供的估计精度，不是绝对误差保证。搜索 POI 或手动地图选点没有明确 accuracy 时留空。
-- location_source 记录采集来源；location_note 记录实际入口、商场楼层、店铺号等补充信息。
-- 团队初始餐厅坐标采集使用现有手机定位小程序/地图工具，不开发独立手机网页。工具支持搜索已收录 POI、选择正确分店，或在工具地图内手动选取点位；其可选范围受地图数据覆盖限制。
-- 采集时优先读取工具明确标注的 WGS-84 坐标。若工具仅提供 GCJ-02 或 BD-09，必须记录原始坐标系并显式转换为 WGS-84 后再入库，禁止混存。
-- 搜索 POI 和手动地图选点得到的是地图点位，不等同于设备 GPS 现场定位；不得把 POI 的地图位置精度填写为 location_accuracy_m。
-- 距离中心是后端配置的中山大学深圳校区固定 WGS-84 坐标；该精确坐标尚未录入。
-- 不使用普通小程序用户 GPS 作为距离基准；团队采集时可按工具能力使用现场定位，但不得改变产品距离中心。
-- 不设置半径过滤；对全部有效餐厅计算距离并排序。
-- 可用 Haversine 公式估算球面距离，地球半径约 6371 km。
-- 导航继续采用微信小程序原生 MapContext.openMapApp() 拉起外部地图 APP；其对 WGS-84 坐标的处理和不同地图 APP 的定位结果必须真机验证。未验证前，不得宣称坐标一定无需转换。
-- 地图提供方要求 GCJ-02 或 BD-09 时，在导航适配层转换；不得改变数据库内的 WGS-84 原始坐标。
+### 7.1 坐标存储与采集
+- restaurant.latitude / restaurant.longitude 保存 WGS-84 十进制度数，正式餐厅坐标必填。
+- restaurant_submission.latitude / longitude 按 WGS-84 解释，但允许在用户投稿待审核阶段为 NULL；管理员补齐并校验后才能审核通过。
+- 团队初始采集使用微信小程序「经纬度查询定位助手」。按现有截图，该工具可获取当前位置，并可选择当前位置附近约 50 米内的热门位置；不假定其支持搜索任意餐厅 POI。采集时复制明确标注的 WGS-84 坐标。
+- 管理员审核新餐厅时，在地图中搜索店名并选择正确门店，核对门店名称、地址和地图标记。若使用微信 `wx.chooseLocation`，返回 GCJ-02 坐标，须在坐标适配层转换为 WGS-84 后再写入投稿记录/正式餐厅表。
+- location_source 记录来源，例如 `team_location_helper_current`、`team_location_helper_nearby_pick`、`admin_map_poi_search`、`admin_verified`。
+- location_accuracy_m 仅记录工具明确提供的现场定位精度；团队定位助手显示的精度按实际记录。管理员地图 POI 搜索不是 GPS 测量，没有明确 accuracy 时留空。
+- location_note 记录入口、商场楼层、店铺号、POI 与实际入口偏差等补充信息。
 
+### 7.2 距离排序
+- 默认距离中心是后端配置的中山大学深圳校区固定 WGS-84 参考点；具体位置和坐标待项目负责人确认。
+- 默认模式由后端根据校区固定点与餐厅 WGS-84 坐标计算距离并按升序返回。
+- 用户可主动切换「按当前位置排序」。前端在用户点击后调用 `wx.getLocation({ type: 'wgs84' })` 一次性获取 WGS-84 位置，使用 Haversine 公式在本地计算到全部有效餐厅的直线距离并排序。
+- 用户当前位置不得上传后端、写入数据库或持续跟踪；拒绝授权或定位失败时保留校区中心排序。
+- 如果餐厅列表接口分页，当前位置排序必须先取得全部有效餐厅的坐标再本地排序，不能只排序当前页。
+- 不设置初始采集半径或运行时距离半径过滤；展示全部有效餐厅。
+- Haversine 公式可用地球平均半径约 6371 km 估算球面直线距离，不代表步行路线距离。
+
+### 7.3 地图导航
+- 导航继续采用微信小程序原生 `MapContext.openMapApp()` 拉起外部地图 APP。
+- 数据库保留 WGS-84 原始坐标；目标地图需要 GCJ-02 或 BD-09 时，在导航适配层显式转换。
+- `MapContext.openMapApp()` 对 WGS-84 的处理方式和不同手机/地图 APP 的定位结果必须真机验证，未验证前不得宣称一定准确。
 ## 8. 初始数据导入编号
 
 - Excel 初始数据包含 restaurants、dishes、categories 三个工作表。
@@ -151,9 +159,9 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 3. 微信登录和用户身份认证。
 4. 分类管理权限。
 5. 驳回后重提规则。
-6. 中山大学深圳校区固定 WGS-84 坐标。
-7. 现有定位工具的 POI 覆盖范围、同名分店识别和未收录餐厅的补充采集办法。
-8. 定位工具的坐标系输出与 WGS-84 转换核验。
+6. 中山大学深圳校区固定参考点的最终位置和 WGS-84 坐标。
+7. `wx.getLocation({ type: 'wgs84' })` 的权限配置、发布要求和真机定位效果。
+8. 管理端地图搜索结果的门店匹配、GCJ-02 到 WGS-84 转换和保存流程验收。
 9. MapContext.openMapApp() 对 WGS-84 的兼容性及必要的地图坐标适配方案。
 10. 图片上传大小、压缩、格式兼容策略。
 11. 部署域名、备份频率与保留周期。
