@@ -216,9 +216,9 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 
 - 密码使用 Argon2id，基准参数 memory=65536 KiB、iterations=3、parallelism=1；PHC 编码字符串存入 password_hash。
 - 管理员用户名为小写 ASCII；密码长度 12～128 字符，按原样校验，不自动 trim。
-- 连续 5 次密码验证失败后锁定 15 分钟；成功登录后失败计数清零；锁定期间不接受登录。
+- 连续 5 次密码验证失败后锁定 15 分钟；锁定期结束后，下一次密码校验前将失败计数重置为 0，再允许新一轮尝试；成功登录后也清零。
 - 管理端 token 使用至少 32 字节密码学安全随机数生成，采用 Base64URL 编码并加 `adm_` 前缀；数据库只保存其 SHA-256 摘要。
-- 管理端会话固定有效 8 小时，不提供 refresh token；普通用户继续使用 7 天有效的服务端签名 JWT，两类令牌不得互换。
+- 管理端会话固定有效 8 小时，不提供 refresh token；会话验证成功时更新 last_used_at。普通用户继续使用 7 天有效的服务端签名 JWT，两类令牌不得互换。
 - 管理员账号通过后端一次性 CLI/运维命令交互创建：新增 app_user(role=admin, openid=NULL, status=active) 后写入 admin_credential；不得在 SQL 中植入默认账号或密码。
 - 迁移 004 只新增 admin_credential、admin_session 两张支持表，不修改原 13 张业务表。管理员身份与 reviewer_id、updated_by 等内部用户外键继续通过 app_user.user_id 关联。
 
