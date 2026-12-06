@@ -50,7 +50,7 @@ ORDER BY ORDINAL_POSITION;
 --
 -- 一名管理员对应一条 app_user(role='admin') 和一条 admin_credential。
 -- username 统一存储为小写 ASCII；password_hash 存储 Argon2id PHC 字符串。
--- failed_login_attempts 达到 5 后锁定 15 分钟；成功登录后清零。
+-- failed_login_attempts 达到 5 后锁定 15 分钟；锁定期结束后，下一次密码校验前重置计数；成功登录后清零。
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS admin_credential (
