@@ -46,12 +46,21 @@ SET @session_count = (
       AND expires_at > UTC_TIMESTAMP()
 );
 
+-- 为两个负向 CHECK 测试分别创建独立管理员身份，避免主键冲突掩盖 CHECK 结果。
+INSERT INTO app_user (openid, nickname, role, status)
+VALUES (NULL, 'migration-test-invalid-username', 'admin', 'active');
+SET @invalid_username_user_id = LAST_INSERT_ID();
+
+INSERT INTO app_user (openid, nickname, role, status)
+VALUES (NULL, 'migration-test-invalid-attempts', 'admin', 'active');
+SET @invalid_attempt_user_id = LAST_INSERT_ID();
+
 -- 反向路径：用户名格式 CHECK 必须拒绝大写字符。
 INSERT IGNORE INTO admin_credential (
     user_id, username, password_hash, status, failed_login_attempts
 )
 VALUES (
-    @test_admin_user_id, 'Invalid_User',
+    @invalid_username_user_id, 'Invalid_User',
     'TEST_ONLY_NOT_A_REAL_ARGON2ID_HASH', 'active', 0
 );
 SET @invalid_username_inserted = ROW_COUNT();
@@ -61,7 +70,7 @@ INSERT IGNORE INTO admin_credential (
     user_id, username, password_hash, status, failed_login_attempts
 )
 VALUES (
-    @test_admin_user_id, 'migration_test_badcount',
+    @invalid_attempt_user_id, 'migration_test_badcount',
     'TEST_ONLY_NOT_A_REAL_ARGON2ID_HASH', 'active', 6
 );
 SET @invalid_attempt_count_inserted = ROW_COUNT();
