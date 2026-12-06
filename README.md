@@ -2,7 +2,7 @@
 
 面向中山大学深圳校区学生的微信小程序美食推荐项目。项目以**菜品**为首页推荐对象，以**餐厅**作为菜品归属和导航目的地。
 
-> **V1.0 统一开发基线：** [docs/V1.0_DEVELOPMENT_BASELINE.md](docs/V1.0_DEVELOPMENT_BASELINE.md) 是当前唯一的产品与开发规则依据。本文其余旧版功能摘要及 docs 下尚未同步的配套文档仍保留作历史参考；如与 V1.0 基线冲突，以 V1.0 基线为准。数据库最终 SQL 必须在核对已验收数据库交付物后再增量合并。
+> **V1.0 统一开发基线：** [docs/V1.0_DEVELOPMENT_BASELINE.md](docs/V1.0_DEVELOPMENT_BASELINE.md) 是当前唯一的产品与开发规则依据。本文其余旧版功能摘要和静态审计材料仅作历史参考；如与 V1.0 基线冲突，以 V1.0 基线为准。V1.0 完整空库安装入口为 database/schema_v1.0.sql；database/schema.sql 保留为历史八表草案。
 
 > 当前仓库阶段：V1.0 产品与数据库基线已整理；13 表数据库已在独立 MySQL 8.0.46 环境完成验收。前后端业务功能仍需后续实现与联调。
 
@@ -116,7 +116,7 @@ restaurant 和 dish 使用 import_code 作为初始数据导入编号；数据�
 1. 开始开发前先阅读本 README 和 docs/ 下相关文档。
 2. docs/DECISIONS.md 中标记为“已确认”的规则不得自行改变。
 3. 对未决事项只能提出方案并标记为待确认，不得把推测写成既定需求。
-4. 修改数据库结构时，必须同步更新 database/schema.sql、docs/DATABASE_DESIGN.md 和 docs/ER_DIAGRAM.md（如涉及实体关系）。
+4. 修改数据库结构时，必须同步更新 database/schema_v1.0.sql 或对应增量迁移、database/README.md、docs/DATABASE_DESIGN.md 和 docs/ER_DIAGRAM.md（如涉及实体关系）；不要把历史 database/schema.sql 当作 V1.0 安装入口。
 5. 修改接口时，先更新 API 契约草案，再进行前后端联调。
 6. 第一版坚持做减法：不增加 AI 推荐、持续位置跟踪、用户位置上传/留存、距离半径过滤、评论、私信、关注或复杂社交；不为餐厅和菜品增加多图相册。社区笔记最多 9 张图片，当前位置排序仅允许用户主动触发一次性定位并在本地计算。
 7. 不要将 .env、密钥、真实用户隐私数据或原始美食图片批量提交到 Git；图片走上传/共享数据目录，仓库只保留必要的代码、文档、SQL 和少量测试素材。
