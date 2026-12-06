@@ -32,7 +32,7 @@
 | note_like | 用户点赞笔记 |
 | note_favorite | 用户收藏笔记 |
 
-前八张表属于此前已验收的数据库阶段成果；后五张表是 V1.0 社区及收藏扩展。新增表应在原成果上增量迁移并回归测试。
+前八张表属于此前已验收的数据库阶段成果；后五张表是 V1.0 社区及收藏扩展。新增表通过 `database/migrations/002_add_community_notes_and_favorites.sql` 增量创建，并使用 `database/validation/verify_002_community_tables.sql` 核验结构。迁移不修改原八张表。
 
 ## 3. 主要字段
 
@@ -77,8 +77,8 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 ### community_note
 - note_id：主键。
 - user_id：发布用户外键。
-- title：独立标题，必填。
-- content：正文，必填。
+- title：独立标题，VARCHAR(255)，必填且不得为空白。
+- content：正文，TEXT，必填且不得为空白。
 - status：pending / approved / rejected / offline。
 - reviewer_id：审核管理员外键，可空。
 - review_comment：审核意见或驳回原因，可空。
@@ -92,18 +92,18 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 - image_id：主键。
 - note_id：所属笔记外键。
 - image_path：后端 uploads/ 下的相对路径。
-- sort_order：展示顺序。
+- sort_order：展示顺序，TINYINT UNSIGNED，取值 1～9。
 - created_at：上传时间。
-- 每篇笔记最多 9 张图片；由后端在事务中校验数量并保持顺序。
+- UNIQUE(note_id, sort_order) 与 CHECK(sort_order BETWEEN 1 AND 9) 共同将每篇笔记限制为最多 9 张；后端仍须在事务中校验数量并保持顺序。
 
 ### dish_favorite
-user_id、dish_id 组成联合主键，另有 created_at。防止同一用户重复收藏同一道菜。
+user_id、dish_id 组成联合主键，另有 created_at；dish_id 外键关联 dish。防止同一用户重复收藏同一道菜。
 
 ### note_like
-user_id、note_id 组成联合主键，另有 created_at。防止同一用户重复点赞同一篇笔记。
+user_id、note_id 组成联合主键，另有 created_at；note_id 外键关联 community_note。防止同一用户重复点赞同一篇笔记。
 
 ### note_favorite
-user_id、note_id 组成联合主键，另有 created_at。防止同一用户重复收藏同一篇笔记。
+user_id、note_id 组成联合主键，另有 created_at；note_id 外键关联 community_note。防止同一用户重复收藏同一篇笔记。
 
 ## 4. 关系与完整性
 
@@ -192,11 +192,11 @@ user_id、note_id 组成联合主键，另有 created_at。防止同一用户重
 - dish_favorite(dish_id)；联合主键支持按用户查菜品收藏。
 - note_like(note_id)、note_favorite(note_id)；联合主键支持按用户查点赞/收藏关系。
 - community_note(status,created_at)、community_note(user_id,created_at)。
-- community_note_image(note_id,sort_order)。
+- community_note_image(note_id,sort_order)，并以 CHECK(sort_order BETWEEN 1 AND 9) 与唯一键保证每篇笔记最多 9 张图。
 - 两类投稿使用 (status,created_at)、(user_id,created_at)。
 - 普通模糊搜索第一版可先用 LIKE；数据量增大后再评估全文索引。
 
-## 11. 待确认
+## 12. 待确认
 
 1. MySQL 正式部署版本与方式。
 2. 初始评分权重 w0。
