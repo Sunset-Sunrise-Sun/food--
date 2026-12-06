@@ -88,7 +88,7 @@ Excel 必须包含三个工作表，表头使用以下英文列名，不得擅�
 
 - 初始数据 Excel 和正式 restaurant 表统一使用 GCJ-02 十进制度数。
 - latitude 表示纬度，longitude 表示经度；数据库字段建议 DECIMAL(10,7)。
-- 不得将 GCJ-02 或 BD-09 坐标未经转换直接填入 GCJ-02 字段。
+- 不得将 WGS-84 或 BD-09 坐标未经转换直接填入 GCJ-02 字段。
 - 部分工具复制坐标时按“经度,纬度”排列，Excel 列顺序为 latitude、longitude，录入时必须检查并调整。
 
 ### 5.2 团队初始数据采集
