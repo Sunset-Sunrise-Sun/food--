@@ -53,6 +53,7 @@
 | [数据库迁移说明](database/README.md) | 保护已验收八表、执行新增五表迁移和结构验收的步骤 |
 | [V1.0 五表增量迁移](database/migrations/002_add_community_notes_and_favorites.sql) | 只新增社区笔记和收藏关系，不修改原八表 |
 | [五表结构验收 SQL](database/validation/verify_002_community_tables.sql) | 核验新增表、外键、CHECK、唯一键和字段类型 |
+| [五表行为回归 SQL](database/validation/test_community_migration_002.sql) | 事务内测试 CHECK、唯一键、外键与级联清理，完成后回滚临时数据 |
 | [MySQL 建表 SQL](database/schema.sql) | 旧版八表 DDL 草案；不能用于覆盖已验收数据库 |
 
 ## 数据库概览
