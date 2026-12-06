@@ -50,7 +50,10 @@
 | [API 契约草案](docs/API_CONTRACT_DRAFT.md) | 前后端接口清单；尚未冻结 |
 | [开发协作规则](docs/DEVELOPMENT_RULES.md) | 团队分工、Agent 工作约束和开发原则 |
 | [决策与待确认事项](docs/DECISIONS.md) | 已确认决策、建议方案及未决问题 |
-| [MySQL 建表 SQL](database/schema.sql) | 旧版八表 DDL 草案；V1.0 最终 SQL 须基于已验收数据库交付物增量合并，不能直接覆盖 |
+| [数据库迁移说明](database/README.md) | 保护已验收八表、执行新增五表迁移和结构验收的步骤 |
+| [V1.0 五表增量迁移](database/migrations/002_add_community_notes_and_favorites.sql) | 只新增社区笔记和收藏关系，不修改原八表 |
+| [五表结构验收 SQL](database/validation/verify_002_community_tables.sql) | 核验新增表、外键、CHECK、唯一键和字段类型 |
+| [MySQL 建表 SQL](database/schema.sql) | 旧版八表 DDL 草案；不能用于覆盖已验收数据库 |
 
 ## 数据库概览
 
