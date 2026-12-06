@@ -85,8 +85,8 @@ SOURCE database/validation/test_admin_auth_migration_004.sql;
 1. 先备份数据库。
 2. 选择目标数据库并核对 `SELECT DATABASE(), VERSION();`。
 3. 执行 `002_add_community_notes_and_favorites.sql`，新增五张业务表。
-4. 执行 `verify_002_community_tables.sql` 并完成新增五表行为测试。
-5. 完成坐标来源审查后，再执行 `003_standardize_coordinates_to_gcj02.sql`；该迁移只修改四个字段 COMMENT，不更新坐标值。
+4. 执行 `verify_002_community_tables.sql` 并完成新增五表行为测试，确认 13 张业务表结构完整。
+5. 坐标迁移 003 与管理员认证迁移 004 相互独立：只有在坐标来源审查完成后才执行 `003_standardize_coordinates_to_gcj02.sql`；迁移 004 可在 13 张业务表结构核验通过后单独执行。
 6. 执行 `004_add_admin_credentials_and_sessions.sql`，新增两张管理端认证支持表。
 7. 执行 `verify_004_admin_auth.sql` 和 `test_admin_auth_migration_004.sql`，确认结构与事务回滚测试结果。
 
