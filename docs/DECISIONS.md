@@ -50,7 +50,7 @@
 | D44 | 餐厅和菜品使用两套独立全局采集编号：R0001……与 D0001……；菜品编号不嵌入餐厅编号，不使用 D-R0001-001 等复合格式。菜品归属仅通过 dishes.restaurant_import_code 对应 restaurants.import_code 建立。 |
 | D45 | 初始分类字典由数据采集同学结合实际采集内容共同整理，不由产品负责人预先固定分类清单；三人最终共用一份 categories 字典，新增分类先统一确认再同步。每道菜仍只有一个主要分类。 |
 | D46 | 管理员认证不修改已验收的 13 张业务表；增量迁移 004 新增 admin_credential 和 admin_session 两张支持表。管理员凭据通过 user_id 映射 app_user(role=admin)，会话仅存储不透明 token 的 SHA-256 摘要。 |
-| D47 | 管理员密码使用 Argon2id；连续 5 次失败锁定 15 分钟；管理端不透明会话有效 8 小时、可服务端撤销且不提供 refresh token。普通用户使用 7 天有效的独立 JWT；两类令牌不可互换。 |
+| D47 | 管理员密码使用 Argon2id；连续 5 次失败锁定 15 分钟，锁定期结束后重置失败计数；管理端不透明会话有效 8 小时、可服务端撤销且不提供 refresh token。普通用户使用 7 天有效的独立 JWT；两类令牌不可互换。 |
 | D48 | API V1.0 字段级契约以 docs/API_CONTRACT_V1.0.md 为唯一依据；基础路径 /api，JSON 使用 snake_case，统一成功/错误结构和分页规则。旧 API_CONTRACT_DRAFT.md 已废止。 |
 
 ## B. 当前设计建议（仍需项目组确认）
