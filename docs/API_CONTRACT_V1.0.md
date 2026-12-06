@@ -187,8 +187,8 @@
 - 原始 token 只在登录响应中返回一次；数据库只保存 `SHA-256(UTF-8(token))` 的 32 字节摘要。
 - 管理端 token 为服务端可撤销的不透明会话，不使用普通用户 JWT。
 - 有效期固定 8 小时，不提供 refresh token；过期后重新登录。
-- 每个管理端请求都须验证 token 摘要对应的 `admin_session` 未撤销且未过期，同时核验 `admin_credential.status=active`、`app_user.role=admin` 和 `app_user.status=active`。
-- 连续 5 次密码验证失败后锁定账号 15 分钟；锁定期间不接受登录。成功登录后失败计数清零。登录失败统一返回 `AUTH_INVALID`。
+- 每个管理端请求都须验证 token 摘要对应的 `admin_session` 未撤销且未过期，同时核验 `admin_credential.status=active`、`app_user.role=admin` 和 `app_user.status=active`；验证成功时更新 `last_used_at`。
+- 连续 5 次密码验证失败后锁定账号 15 分钟；锁定期间不接受登录。锁定期结束后，在下一次密码校验前将失败计数重置为 0，再允许新一轮尝试；成功登录后也清零。登录失败统一返回 `AUTH_INVALID`。
 - 密码使用 Argon2id 哈希，基准参数为 memory=65536 KiB、iterations=3、parallelism=1；数据库只保存 PHC 编码哈希。
 - 账号禁用时立即撤销该管理员的所有活动会话。
 - 管理员退出时撤销当前会话；过期或已撤销会话不得继续访问管理接口。
@@ -220,7 +220,7 @@
 
 - 公开浏览接口允许匿名访问；如携带有效普通用户令牌，响应可附带当前用户的评分/收藏状态。
 - 评分、收藏、投稿、笔记发布、点赞、删除本人笔记必须使用普通用户令牌。
-- 所有 `/api/admin/*` 接口必须使用管理员令牌；普通用户令牌一律返回 403。
+- 除公开的 `/api/admin/auth/login` 外，所有 `/api/admin/*` 接口必须使用管理员令牌；普通用户令牌一律返回 403。
 - 管理员令牌不得用于普通用户写操作；普通用户令牌不得访问管理接口。
 - 不提供管理员自助注册、角色提升、密码重置或 refresh API。
 
@@ -336,7 +336,7 @@
 
 **GET** `/api/search?q={keyword}`
 
-查询参数：`q` 必填，去除首尾空格后长度 1～50；`page`、`page_size` 使用通用分页规则。
+查询参数：`q` 必填，去除首尾空格后长度 1～50；`page`、`page_size` 使用通用分页规则。两个结果集合分别按相同的 page/page_size 参数分页，`meta` 分别返回两类总数和总页数。
 
 响应：
 
@@ -350,7 +350,9 @@
     "page": 1,
     "page_size": 20,
     "dish_total": 0,
-    "restaurant_total": 0
+    "dish_total_pages": 0,
+    "restaurant_total": 0,
+    "restaurant_total_pages": 0
   }
 }
 ```
@@ -553,6 +555,7 @@ PATCH 可提交字段：
   "latitude": 22.799534,
   "longitude": 113.959910,
   "location_source": "admin_map_poi_search",
+  "location_accuracy_m": null,
   "location_note": null,
   "description": null,
   "cover_image_path": null,
@@ -560,7 +563,7 @@ PATCH 可提交字段：
 }
 ```
 
-所有字段均为可选；至少提交一个。坐标必须成对提交，均为 GCJ-02；地图 POI 搜索没有现场 GPS 精度时 `location_accuracy_m` 保持 null。允许修改的状态为 `active`、`offline`。后端写入 `updated_by` 为当前管理员的 `user_id`。
+可提交字段为 `name`、`address`、`latitude`、`longitude`、`location_source`、`location_accuracy_m`、`location_note`、`description`、`cover_image_path`、`status`；所有字段可选，至少提交一个。坐标必须成对提交，均为 GCJ-02；地图 POI 搜索没有现场 GPS 精度时 `location_accuracy_m` 保持 null。允许修改的状态为 `active`、`offline`。后端写入 `updated_by` 为当前管理员的 `user_id`。
 
 ### 9.2 菜品管理
 
