@@ -84,6 +84,7 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 - review_comment：审核意见或驳回原因，可空。
 - reviewed_at：审核时间，可空。
 - created_at：发布时间/创建时间。
+- updated_at：审核或下架等管理操作的最后更新时间；不提供用户编辑能力。
 - deleted_at：逻辑删除时间，可空。
 - 不设置 restaurant_id、dish_id，不关联餐厅或菜品。
 - 用户不能编辑已发布笔记；可以删除自己的笔记。
@@ -97,13 +98,13 @@ rating_id 主键；user_id、dish_id 外键；score、created_at、updated_at。
 - UNIQUE(note_id, sort_order) 与 CHECK(sort_order BETWEEN 1 AND 9) 共同将每篇笔记限制为最多 9 张；后端仍须在事务中校验数量并保持顺序。
 
 ### dish_favorite
-user_id、dish_id 组成联合主键，另有 created_at；dish_id 外键关联 dish。防止同一用户重复收藏同一道菜。
+user_id、dish_id 组成联合主键，另有 created_at；分别外键关联 app_user 和 dish，删除用户或菜品采用 RESTRICT。防止同一用户重复收藏同一道菜。
 
 ### note_like
-user_id、note_id 组成联合主键，另有 created_at；note_id 外键关联 community_note。防止同一用户重复点赞同一篇笔记。
+user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user 和 community_note，物理删除笔记时级联清理。防止同一用户重复点赞同一篇笔记。
 
 ### note_favorite
-user_id、note_id 组成联合主键，另有 created_at；note_id 外键关联 community_note。防止同一用户重复收藏同一篇笔记。
+user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user 和 community_note，物理删除笔记时级联清理。防止同一用户重复收藏同一篇笔记。
 
 ## 4. 关系与完整性
 
@@ -114,7 +115,7 @@ user_id、note_id 组成联合主键，另有 created_at；note_id 外键关联 
 - app_user 与 dish_rating 记录用户菜品评分。
 - 用户分别与 restaurant_submission、dish_submission 形成 1:N 投稿关系。
 - app_user 1:N community_note：用户可以发布多篇笔记。
-- app_user M:N community_note：点赞通过 note_like 实现，收藏通过 note_favorite 实现。
+- app_user M:N community_note：点赞通过 note_like 实现，收藏通过 note_favorite 实现；笔记物理删除时两类关系级联清理。
 - community_note 1:N community_note_image：每篇笔记最多 9 张图片。
 - community_note 不关联 restaurant 或 dish。
 - 审核人通过 reviewer_id 关联 app_user；管理员角色由后端校验。
@@ -189,14 +190,14 @@ user_id、note_id 组成联合主键，另有 created_at；note_id 外键关联 
 - dish(dish_name)、dish(restaurant_id,status)、dish(category_id,status)、dish(import_code) 唯一索引。
 - dish_rating(dish_id) 和唯一键 (user_id,dish_id)。
 - favorite(restaurant_id)；联合主键支持按用户查收藏。
-- dish_favorite(dish_id)；联合主键支持按用户查菜品收藏。
+- dish_favorite(dish_id)；联合主键支持按用户查菜品收藏，目标菜品物理删除受 RESTRICT 保护。
 - note_like(note_id)、note_favorite(note_id)；联合主键支持按用户查点赞/收藏关系。
 - community_note(status,created_at)、community_note(user_id,created_at)。
 - community_note_image(note_id,sort_order)，并以 CHECK(sort_order BETWEEN 1 AND 9) 与唯一键保证每篇笔记最多 9 张图。
 - 两类投稿使用 (status,created_at)、(user_id,created_at)。
 - 普通模糊搜索第一版可先用 LIKE；数据量增大后再评估全文索引。
 
-## 12. 待确认
+## 11. 待确认
 
 1. MySQL 正式部署版本与方式。
 2. 初始评分权重 w0。
