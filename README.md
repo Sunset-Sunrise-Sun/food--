@@ -4,7 +4,7 @@
 
 > **V1.0 统一开发基线：** [docs/V1.0_DEVELOPMENT_BASELINE.md](docs/V1.0_DEVELOPMENT_BASELINE.md) 是当前唯一的产品与开发规则依据。本文其余旧版功能摘要和静态审计材料仅作历史参考；如与 V1.0 基线冲突，以 V1.0 基线为准。V1.0 完整空库安装入口为 database/schema_v1.0.sql；database/schema.sql 保留为历史八表草案。
 
-> 当前仓库阶段：V1.0 产品与数据库基线已整理；13 表数据库已在独立 MySQL 8.0.46 环境完成验收。前后端业务功能仍需后续实现与联调。
+> 当前仓库阶段：V1.0 产品规则与字段级 API 契约已冻结；13 张业务表已在独立 MySQL 8.0.46 环境完成验收。管理员认证迁移 004 已编写，尚待独立 MySQL 执行验收；前后端业务功能仍需实现与联调。
 
 ## 项目目标
 
@@ -44,15 +44,16 @@
 | [决策与待确认事项](docs/DECISIONS.md) | 已确认决策、建议方案及未决问题 |
 | [数据库设计说明](docs/DATABASE_DESIGN.md) | V1.0 13 张业务表、关系、评分、距离和管理员凭据扩展影响 |
 | [ER 图](docs/ER_DIAGRAM.md) | Mermaid 实体关系图及关系说明 |
-| [API 契约草案](docs/API_CONTRACT_DRAFT.md) | 小程序与 Web 管理后台共用的 API 能力清单；字段级契约待冻结 |
+| [API 契约 V1.0（字段级冻结版）](docs/API_CONTRACT_V1.0.md) | 小程序、Web 管理后台与 FastAPI 的路径、字段、认证、分页和错误码；当前唯一接口依据 |
 | [数据采集规范](docs/DATA_COLLECTION_SPEC.md) | 三人 Excel 工作簿、编号、图片目录、坐标采集和导入规则 |
 | [餐厅坐标采集规范](docs/LOCATION_CAPTURE_TOOL_PLAN.md) | 三人坐标采集、管理员 Web 地图 POI 补录、坐标系和排序规则 |
 | [图片存储规范](docs/IMAGE_STORAGE.md) | 图片上传、路径、格式兼容、初始数据图片命名和备份 |
 | [Excel 模板生成脚本](database/templates/generate_food_data_template.py) | 生成餐厅、菜品、分类三个工作表的初始模板 |
 | [开发协作规则](docs/DEVELOPMENT_RULES.md) | 团队分工、Agent 工作约束和开发原则 |
-| [数据库迁移说明](database/README.md) | 13 表数据库安装、迁移和结构验收 |
+| [数据库迁移说明](database/README.md) | 13 张业务表安装、迁移 002/003/004 和结构验收边界 |
 | [完整 13 表安装 SQL](database/schema_v1.0.sql) | V1.0 完整空库初始化；已在 MySQL 8.0.46 验收 |
 | [GCJ-02 坐标语义迁移](database/migrations/003_standardize_coordinates_to_gcj02.sql) | 统一坐标字段 COMMENT，不转换业务数据值 |
+| [管理员认证迁移 004](database/migrations/004_add_admin_credentials_and_sessions.sql) | 新增管理员凭据和可撤销会话支持表，不修改原 13 张业务表 |
 
 ## 数据库概览
 
@@ -81,7 +82,7 @@ restaurant 和 dish 使用 import_code 作为初始数据导入编号；数据�
 - 原 Phase 1 回归各 59/59；新增五表 SQL 行为测试通过，26 项补充断言各路径均 26/26。
 - GCJ-02 修订迁移 003 只统一四个坐标字段 COMMENT，不转换或更新任何业务坐标值。
 - 已有开发库的实际坐标来源尚未核实；部署到已有业务库前必须完成来源审查，不能把字段 COMMENT 变化当作数据转换。
-- 当前 13 表 SQL 尚未包含管理员 Web 登录所需的用户名/密码哈希凭据；管理员凭据数据模型和增量迁移需单独设计、评审和测试，不改变已验收 13 表成果。
+- 管理员认证迁移 004 已新增 admin_credential、admin_session 两张支持表的 DDL 和验证脚本；尚待在独立 MySQL 8.0.46 环境实际执行，不计入已验收 13 张业务表成果。
 
 ## 社区笔记
 
@@ -103,7 +104,7 @@ restaurant 和 dish 使用 import_code 作为初始数据导入编号；数据�
 - 微信小程序当前位置排序的授权、真机定位效果及完整餐厅列表本地排序验收。
 - 管理端地图搜索结果的门店匹配与 GCJ-02 坐标保存前核验。
 - wx.openLocation() 在华为和 iPhone 上的真机导航兼容性。
-- 普通用户与管理员会话令牌的格式、有效期、刷新、撤销策略；管理员凭据数据模型和迁移；Web 管理后台技术栈、部署域名、HTTPS/CORS 及地图 POI 服务商。
+- Web 管理后台技术栈、部署域名、HTTPS/CORS 及地图 POI 服务商；迁移 004 实际执行验收、管理员初始化 CLI 和禁用账号撤销会话测试。
 - 图片大小限制、压缩策略及 HEIC/HEIF 等格式的实际兼容方案。
 - MySQL 与 uploads/ 的备份频率和保留周期。
 - 课程 PPT 中尚未逐条核验的具体验收要求。
@@ -114,7 +115,7 @@ restaurant 和 dish 使用 import_code 作为初始数据导入编号；数据�
 2. docs/DECISIONS.md 中标记为“已确认”的规则不得自行改变。
 3. 对未决事项只能提出方案并标记为待确认，不得把推测写成既定需求。
 4. 修改数据库结构时，必须同步更新 database/schema_v1.0.sql 或对应增量迁移、database/README.md、docs/DATABASE_DESIGN.md 和 docs/ER_DIAGRAM.md（如涉及实体关系）；不要把历史 database/schema.sql 当作 V1.0 安装入口。
-5. 修改接口时，先更新 API 契约草案，再进行前后端联调。
+5. API 以 docs/API_CONTRACT_V1.0.md 为冻结契约；任何字段或路径变更必须先经项目负责人确认并同步修改契约，再联调前端。
 6. 第一版坚持做减法：不增加 AI 推荐、持续位置跟踪、用户位置上传/留存、距离半径过滤、评论、私信、关注或复杂社交；不为餐厅和菜品增加多图相册。社区笔记最多 9 张图片，当前位置排序仅允许用户主动触发一次性定位并在本地计算。
 7. 不要将 .env、密钥、真实用户隐私数据或原始美食图片批量提交到 Git；图片走上传/共享数据目录，仓库只保留必要的代码、文档、SQL 和少量测试素材。
 8. 如果实现与文档冲突，先停下来指出冲突并征求项目负责人确认，不要静默改需求。
