@@ -140,8 +140,8 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 
 - 查询正式 dish，不展示投稿表中的待审数据。
 - 只显示 dish.status=active 且所属 restaurant.status=active 的菜品。
-- 推荐频道按综合评分降序。
-- 附近频道默认按餐厅到深圳校区东南门固定参考点的直线距离升序。
+- 推荐频道每次进入或刷新时随机抽取一批有效菜品作为候选，再按综合评分降序排列；候选数量和抽样细节待技术配置确认。
+- 附近频道默认按菜品所属餐厅到深圳校区东南门固定参考点（GCJ-02 经度 113.959910、纬度 22.799534）的直线距离升序。
 - 用户主动切换当前位置排序时，由前端使用本地获取的用户位置对完整有效餐厅坐标集合重排；用户坐标不传后端。
 - 最新频道按菜品创建时间倒序；平价频道按价格升序。
 
@@ -156,10 +156,10 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 - location_note 记录入口、商场楼层、店铺号、POI 与实际入口偏差等补充信息。
 
 ### 7.2 距离排序
-- 默认距离中心为此前确认的中山大学深圳校区东南门固定参考点，使用 GCJ-02 坐标。
+- 默认距离中心为中山大学深圳校区东南门固定参考点，GCJ-02 经度 113.959910、纬度 22.799534。
 - 默认模式由后端根据固定点与餐厅 GCJ-02 坐标计算距离并按升序返回。
 - 用户主动切换「按当前位置排序」时，前端调用 wx.getLocation({ type: 'gcj02' }) 一次性获取 GCJ-02 位置，使用 Haversine 公式在本地计算到全部有效餐厅的直线距离并排序。
-- 用户当前位置不得上传后端、写入数据库或持续跟踪；拒绝授权或定位失败时保留固定点排序。
+- 用户当前位置不得上传后端、写入数据库或持续跟踪；拒绝授权或定位失败时保留东南门固定点排序。
 - 如果餐厅列表接口分页，当前位置排序必须先取得全部有效餐厅坐标再本地排序，不能只排序当前页。
 - 不设置初始采集半径或运行时距离半径过滤；展示全部有效餐厅。
 
@@ -172,7 +172,7 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 ## 8. 初始数据导入编号
 
 - Excel 初始数据包含 restaurants、dishes、categories 三个工作表。
-- 餐厅采集编号使用 R0001、R0002……；菜品采集编号使用 D0001、D0002……。
+- 初始 Excel 模板预置 100 个餐厅编号 R0001～R0100、100 个菜品编号 D0001～D0100；后续扩充按顺序追加，不得重复使用已分配编号。
 - restaurant.import_code 与 dish.import_code 分别唯一。
 - 图片放在独立目录，餐厅图片按 R 编号命名，菜品图片按 D 编号命名；Excel 不填写图片路径。
 - 导入 Agent 按 import_code 匹配图片、复制到 uploads，并将最终相对路径写入 cover_image_path/image_path。
@@ -199,22 +199,22 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 
 ## 11. 迁移与验收
 
-- Phase 1 原八表已在 MySQL 8.0.46 初始化和核验：18 个外键、13 个 CHECK，原阶段 59/59 项约束测试通过；测试结束后八张表为空。
-- V1.0 新增五表迁移增加 9 个外键和 3 个 CHECK；若原八表约束不变，13 表目标结构共 27 个外键和 16 个 CHECK。
-- 增量 SQL：`database/migrations/002_add_community_notes_and_favorites.sql`，只创建五张新表，不修改原八表。
-- 结构验收：`database/validation/verify_002_community_tables.sql`。
-- 行为回归：`database/validation/test_community_migration_002.sql`，通过事务创建临时数据并回滚。
-- 新增五表脚本已编写，但尚未在 MySQL 8.0.46 实际执行；不得将新增迁移标记为验收通过。
-- 原 Phase 1 实际交付包尚未合并进仓库，因此当前迁移是增量补丁，不是可从空库安装的完整 13 表 schema。
+- Phase 1 原八表已在独立 MySQL Community Server 8.0.46 初始化和核验：18 个外键、13 个 CHECK，原阶段 59/59 项约束测试通过。
+- V1.0 完整结构共 13 张表、27 个外键、16 个 ENFORCED CHECK；完整安装和八表升级两条路径均已实际验收。
+- 完整空库安装：`database/schema_v1.0.sql`。
+- 八表升级新增五表：`database/migrations/002_add_community_notes_and_favorites.sql`；结构核验和 SQL 行为测试分别见 `database/validation/verify_002_community_tables.sql`、`database/validation/test_community_migration_002.sql`。
+- GCJ-02 语义修订：`database/migrations/003_standardize_coordinates_to_gcj02.sql`，只统一四个坐标字段 COMMENT，不执行坐标数值转换，不更新业务数据。
+- GCJ-02 修订后，完整安装与迁移 003 两条路径均通过原 59 项回归、新五表 SQL 行为测试、26 项补充断言及结构审计；详细证据见 `database/outputs/VALIDATION_REPORT_V1.0_GCJ02_REVISION.md`。
+- 迁移 003 不代表已有开发库坐标来源已核实。实际餐厅数据和投稿坐标来源目前仍为 BLOCKED；部署到已有业务库前，必须结合原始采集凭证运行只读来源审查，不得根据数值范围猜测坐标系或自动转换。
 
 ## 12. 待确认
 
 1. MySQL 正式部署版本与方式。
 2. 初始评分权重 w0。
+3. 推荐频道候选集数量及抽样范围。
 3. 微信登录和用户身份认证。
 4. 分类管理权限。
 5. 驳回后重新投稿规则。
-6. 东南门固定参考点 GCJ-02 经纬度最终录入值与核对记录。
 7. wx.getLocation({ type: 'gcj02' }) 的权限配置和真机定位效果。
 8. wx.openLocation() 在目标手机上的导航兼容性。
 9. 图片上传大小、压缩、格式兼容策略。
