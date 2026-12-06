@@ -69,7 +69,7 @@
 | PATCH | /api/admin/restaurants/{id} | 修改/下架/重新上架餐厅 |
 | PATCH | /api/admin/dishes/{id} | 修改/下架/重新上架菜品 |
 
-新餐厅投稿请求不要求 latitude、longitude。管理员在微信小程序地图中搜索店名并选择正确门店，返回的 GCJ-02 坐标经核对后提交。后端校验坐标有效且非空，在同一事务中更新投稿审核信息并创建正式 restaurant 记录。地图 POI 搜索没有 GPS accuracy，location_accuracy_m 留空。
+新餐厅投稿请求不要求 latitude、longitude。管理员在独立 Web 管理后台中使用地图 POI 搜索/选点能力搜索店名并选择正确门店，确认坐标系为 GCJ-02 后提交。后端校验坐标有效且非空，在同一事务中更新投稿审核信息并创建正式 restaurant 记录。地图 POI 搜索没有 GPS accuracy，location_accuracy_m 留空；地图服务商及坐标适配属于技术选型。
 
 新菜品投稿必须指向已存在的正式餐厅。通过审核时，在同一事务中创建正式 dish 记录并更新投稿状态。
 
