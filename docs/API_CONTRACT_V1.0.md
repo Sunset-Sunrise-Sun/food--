@@ -284,6 +284,44 @@
 
 仅本人笔记和管理端详情额外返回 `status`、`review_comment`、`reviewed_at`、`deleted_at`。公开接口不得返回待审核、已驳回、已下架或已删除笔记。
 
+### 3.5 管理端资源对象
+
+管理端接口使用以下字段完整返回资源；不得返回 OpenID、密码哈希或原始管理端 token。
+
+**AdminRestaurant**
+
+- `restaurant_id`、`import_code`、`name`、`address`
+- `latitude`、`longitude`、`location_source`、`location_accuracy_m`、`location_note`
+- `description`、`cover_image_path`、`status`
+- `created_by`、`updated_by`、`created_at`、`updated_at`
+
+**AdminDish**
+
+- `dish_id`、`import_code`、`restaurant_id`、`category_id`、`dish_name`
+- `description`、`price`、`image_path`、`initial_score`、`status`
+- `created_by`、`updated_by`、`created_at`、`updated_at`
+
+**RestaurantSubmission**
+
+- `submission_id`、`user_id`、`name`、`address`
+- `latitude`、`longitude`、`location_source`、`location_accuracy_m`、`location_note`
+- `description`、`cover_image_path`、`status`、`reviewer_id`、`review_note`
+- `reviewed_at`、`approved_restaurant_id`、`created_at`、`updated_at`
+
+**DishSubmission**
+
+- `submission_id`、`user_id`、`restaurant_id`、`category_id`、`dish_name`
+- `description`、`price`、`image_path`、`status`、`reviewer_id`、`review_note`
+- `reviewed_at`、`approved_dish_id`、`created_at`、`updated_at`
+
+**AdminNote**
+
+- `note_id`、`user_id`、`title`、`content`、`status`
+- `reviewer_id`、`review_comment`、`reviewed_at`、`created_at`、`updated_at`、`deleted_at`
+- `author` 和 `images` 结构与 CommunityNote 一致。
+
+`GET /api/admin/restaurants` 和详情/PATCH 返回 AdminRestaurant；`GET /api/admin/dishes` 和详情/PATCH 返回 AdminDish；投稿列表/详情返回对应的 RestaurantSubmission 或 DishSubmission；管理端笔记列表/详情返回 AdminNote。审核通过餐厅返回 `{ "submission": RestaurantSubmission, "restaurant": AdminRestaurant }`；审核通过菜品返回 `{ "submission": DishSubmission, "dish": AdminDish }`。
+
 ## 4. 首页、列表、详情与搜索
 
 ### 4.1 菜品列表
@@ -457,7 +495,7 @@
 
 **GET** `/api/me/submissions?type=restaurant|dish&page=1&page_size=20`
 
-认证：普通用户。省略 `type` 时返回两类投稿的合并列表。每项含 `type`、`submission_id`、`status`、`review_note`（可空）、`created_at`、`reviewed_at` 和对应投稿摘要。
+认证：普通用户。省略 `type` 时返回两类投稿的合并列表。每项含 `type`、`submission_id`、`status`、`review_note`（可空）、`created_at`、`reviewed_at` 和 `submission` 字段；`submission` 按 type 返回 RestaurantSubmission 或 DishSubmission 的字段集合。
 
 ## 7. 社区笔记
 
@@ -563,7 +601,7 @@ PATCH 可提交字段：
 }
 ```
 
-可提交字段为 `name`、`address`、`latitude`、`longitude`、`location_source`、`location_accuracy_m`、`location_note`、`description`、`cover_image_path`、`status`；所有字段可选，至少提交一个。坐标必须成对提交，均为 GCJ-02；地图 POI 搜索没有现场 GPS 精度时 `location_accuracy_m` 保持 null。允许修改的状态为 `active`、`offline`。后端写入 `updated_by` 为当前管理员的 `user_id`。
+可提交字段为 `name`、`address`、`latitude`、`longitude`、`location_source`、`location_accuracy_m`、`location_note`、`description`、`cover_image_path`、`status`；所有字段可选，至少提交一个。坐标必须成对提交，均为 GCJ-02；地图 POI 搜索没有现场 GPS 精度时 `location_accuracy_m` 保持 null。允许修改的状态为 `active`、`offline`。后端写入 `updated_by` 为当前管理员的 `user_id`，成功响应返回更新后的 AdminRestaurant。
 
 ### 9.2 菜品管理
 
@@ -571,7 +609,7 @@ PATCH 可提交字段：
 - **GET** `/api/admin/dishes/{dish_id}`
 - **PATCH** `/api/admin/dishes/{dish_id}`
 
-PATCH 可提交字段：`restaurant_id`、`category_id`、`dish_name`、`description`、`price`、`image_path`、`initial_score`、`status`。所有字段可选，至少提交一个；价格不得小于 0，初始评分为 null 或 1～5，状态为 `active` 或 `offline`。后端写入 `updated_by`。
+PATCH 可提交字段：`restaurant_id`、`category_id`、`dish_name`、`description`、`price`、`image_path`、`initial_score`、`status`。所有字段可选，至少提交一个；价格不得小于 0，初始评分为 null 或 1～5，状态为 `active` 或 `offline`。后端写入 `updated_by`，成功响应返回更新后的 AdminDish。
 
 ### 9.3 投稿审核列表与详情
 
@@ -615,7 +653,7 @@ PATCH 可提交字段：`restaurant_id`、`category_id`、`dish_name`、`descrip
 
 请求：`{ "review_note": "驳回原因" }`。原因必填，1～500 字符。
 
-仅 pending 投稿允许审核；审核人和审核时间由服务端从当前管理员会话取得，不接受前端传入。
+仅 pending 投稿允许审核；审核人和审核时间由服务端从当前管理员会话取得，不接受前端传入。审核成功/驳回响应返回更新后的对应 Submission。
 
 ## 10. 管理端社区笔记审核
 
@@ -627,7 +665,7 @@ PATCH 可提交字段：`restaurant_id`、`category_id`、`dish_name`、`descrip
 - **POST** `/api/admin/notes/{note_id}/reject`，请求 `{ "review_comment": "驳回原因" }`，1～500 字符。
 - **POST** `/api/admin/notes/{note_id}/offline`，仅 approved 可下架，请求 `{}`。
 
-服务端自动写入 `reviewer_id` 和 `reviewed_at`。笔记审核不得修改正文或图片；管理员不能代替用户编辑笔记。
+服务端自动写入 `reviewer_id` 和 `reviewed_at`；审核/下架成功响应返回更新后的 AdminNote。笔记审核不得修改正文或图片；管理员不能代替用户编辑笔记。
 
 ## 11. 关键状态和事务约束
 
