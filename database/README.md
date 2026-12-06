@@ -5,6 +5,7 @@
 - `database/schema.sql`：仓库较早的八表 DDL 草案，不是 2026-12-05 已验收的 Phase 1 实际交付版本；不要拿它重建或覆盖已验收数据库。
 - `database/migrations/002_add_community_notes_and_favorites.sql`：在已验收八表数据库上增量新增五张 V1.0 表，不修改原八表。
 - `database/validation/verify_002_community_tables.sql`：核验新增表、外键、CHECK、索引及引用列类型。
+- `database/validation/test_community_migration_002.sql`：使用事务和临时数据验证 CHECK、唯一键、外键与级联清理，最后回滚测试数据。
 
 ## 2. 执行前提
 
@@ -28,14 +29,15 @@ SELECT DATABASE(), VERSION();
 2. 执行 `verify_002_community_tables.sql`。
 3. 核对新增 5 张表、9 个外键、3 个已启用 CHECK，以及所有外键列类型匹配。
 4. 检查五张表的 `SHOW CREATE TABLE` 结果。
-5. 结合原八表，最终业务表应为 13 张。
+5. 如当前账号有 CREATE ROUTINE 权限，运行 `database/validation/test_community_migration_002.sql`，确认返回 PASS；脚本中的临时数据会在事务末尾回滚。
+6. 结合原八表，最终业务表应为 13 张。
 
 ## 4. 重要说明
 
 - 本迁移只增加五张表，不会重建或改动八张基础表。
 - `CREATE TABLE IF NOT EXISTS` 可以避免重复创建，但不会自动修复已经存在的错误表；所以必须执行验证脚本。
 - MySQL DDL 会隐式提交，不能把整份建表迁移当作一个可整体回滚的事务。
-- 该验证脚本检查结构，不等于 5 张新增表的完整行为回归测试。点赞、收藏、审核状态、逻辑删除、最多 9 张图片等仍须由后端集成测试覆盖。
+- 结构验证脚本检查表和约束定义；行为回归脚本覆盖数据库层面的 CHECK、唯一键、外键和物理删除级联，不替代后端 API 权限、审核状态转换和逻辑删除集成测试。
 - 笔记图片数由 `sort_order BETWEEN 1 AND 9` 和 `UNIQUE(note_id, sort_order)` 共同限制；后端仍须在事务中校验图片数量和排序。
 - 用户删除笔记时采用逻辑删除；后端需在同一业务事务中删除其图片记录、点赞和收藏关系，并处理文件清理重试。
 - 用户只能删除自己的笔记；点赞和收藏仅允许对审核通过且未删除的笔记操作；这些权限和状态转换由后端校验。
