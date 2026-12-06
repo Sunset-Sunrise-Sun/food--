@@ -1,6 +1,6 @@
 # Web 管理后台功能说明（V1.0）
 
-> 状态：产品形态、管理员凭据模型、管理端会话规则和字段级 API 契约已冻结；Web 前端技术栈、部署和 POI 服务商仍待选型。迁移 004 已编写，尚待独立 MySQL 8.0.46 执行验收。
+> 状态：产品形态、管理员凭据模型、管理端会话规则和字段级 API 契约已冻结；Web 前端技术栈、部署和 POI 服务商仍待选型。迁移 004 已通过独立 MySQL 8.0.46 GitHub Actions 验收。
 >
 > 本文是 V1.0 独立 Web 管理后台的产品范围说明，不代表管理后台已经实现。
 
@@ -85,7 +85,7 @@
 - 每个管理员必须同时满足 `app_user.role=admin`、`app_user.status=active`、`admin_credential.status=active`；任一状态不满足均拒绝管理端访问。
 - `admin_credential` 与 `app_user` 一对一；一名管理员可有多条独立 `admin_session`。
 - 迁移 004 不插入默认管理员账号，不修改或重建 `schema_v1.0.sql` 的 13 张业务表。管理员账号由后端一次性 CLI/运维命令交互创建。
-- 迁移文件及结构核验、事务回滚测试分别为 `database/validation/verify_004_admin_auth.sql` 和 `database/validation/test_admin_auth_migration_004.sql`；实际 MySQL 执行结果必须单独记录，不把脚本已写入仓库等同于已通过数据库测试。
+- 迁移文件及结构核验、事务回滚测试分别为 `database/validation/verify_004_admin_auth.sql` 和 `database/validation/test_admin_auth_migration_004.sql`；GitHub Actions 已在独立 MySQL 8.0.46 环境完成迁移、结构核验和行为测试并通过；该结果不代表迁移已应用到现有开发库。
 
 ## 6. 尚待技术选型或验收
 
@@ -93,7 +93,6 @@
 2. Web 管理后台部署域名、HTTPS、CORS 和文件访问策略。
 3. Web 地图组件及 POI 搜索服务商；确认搜索/选点结果坐标系为 GCJ-02。
 4. 管理列表的分页和筛选 UI；V1.0 不增加批量操作或独立审计日志模块。
-5. 迁移 004 在独立 MySQL 8.0.46 环境中的实际执行、结构核验和事务回滚测试。
 6. 管理员初始化 CLI 的实现、密码重置运维流程及账号禁用后的会话撤销测试。
 
 ## 7. V1.0 验收要求
