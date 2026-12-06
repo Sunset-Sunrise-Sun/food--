@@ -27,7 +27,7 @@ SELECT DATABASE(), VERSION();
 
 1. 执行 `002_add_community_notes_and_favorites.sql`。
 2. 执行 `verify_002_community_tables.sql`。
-3. 核对新增 5 张表、9 个外键、3 个已启用 CHECK，以及所有外键列类型匹配。
+3. 核对新增 5 张表、9 个外键、3 个已启用 CHECK，以及所有外键列类型匹配。原八表已验收 18 个外键和 13 个 CHECK；合并后预期共 27 个外键和 16 个 CHECK。
 4. 检查五张表的 `SHOW CREATE TABLE` 结果。
 5. 如当前账号有 CREATE ROUTINE 权限，运行 `database/validation/test_community_migration_002.sql`，确认返回 PASS；脚本中的临时数据会在事务末尾回滚。
 6. 结合原八表，最终业务表应为 13 张。
@@ -35,6 +35,7 @@ SELECT DATABASE(), VERSION();
 ## 4. 重要说明
 
 - 本迁移只增加五张表，不会重建或改动八张基础表。
+- 原八表已有 59/59 项约束测试通过记录；新增五表的结构验证与行为回归脚本已编写，但必须在 MySQL 8.0.46 上运行并保存结果后，才能报告新增测试通过。
 - `CREATE TABLE IF NOT EXISTS` 可以避免重复创建，但不会自动修复已经存在的错误表；所以必须执行验证脚本。
 - MySQL DDL 会隐式提交，不能把整份建表迁移当作一个可整体回滚的事务。
 - 结构验证脚本检查表和约束定义；行为回归脚本覆盖数据库层面的 CHECK、唯一键、外键和物理删除级联，不替代后端 API 权限、审核状态转换和逻辑删除集成测试。
