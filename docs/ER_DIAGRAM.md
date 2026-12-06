@@ -1,4 +1,4 @@
-# 数据库 ER 图（V1.0，13 张表）
+# 数据库 ER 图（V1.0，13 张业务表 + 2 张管理端认证支持表）
 
 ~~~mermaid
 erDiagram
@@ -25,6 +25,8 @@ erDiagram
   COMMUNITY_NOTE ||--o{ NOTE_LIKE : receives
   APP_USER ||--o{ NOTE_FAVORITE : creates
   COMMUNITY_NOTE ||--o{ NOTE_FAVORITE : receives
+  APP_USER ||--o| ADMIN_CREDENTIAL : has
+  ADMIN_CREDENTIAL ||--o{ ADMIN_SESSION : issues
 ~~~
 
 ## 关系说明
@@ -43,5 +45,8 @@ erDiagram
 - 笔记状态包括 pending、approved、rejected、offline；只有 approved 且未逻辑删除的笔记对普通用户公开。
 - 用户删除笔记采用逻辑删除，保留笔记主体和审核记录，并清理图片、点赞和收藏关系。
 - 笔记不支持编辑；不设置评论、话题、餐厅/菜品关联或“我点赞的笔记”列表。
+- app_user 中 role=admin 的管理员身份通过 admin_credential.user_id 一对一映射；普通微信用户不需要管理员凭据。
+- 每条 admin_credential 可对应多条 admin_session；每次管理员登录创建独立会话，数据库只保存不透明 token 的 SHA-256 摘要。
+- admin_credential、admin_session 由迁移 004 增量创建，不修改已经验收的 13 张业务表。
 
-> 图为业务关系图。实际外键、唯一约束以完整安装脚本 database/schema_v1.0.sql 及 migrations/002、003 为准；旧 database/schema.sql 仅保留为历史八表草案。
+> 图为业务关系图。13 张业务表的实际外键、唯一约束以 database/schema_v1.0.sql 及 migrations/002、003 为准；管理端认证支持表以 migrations/004 为准。旧 database/schema.sql 仅保留为历史八表草案。
