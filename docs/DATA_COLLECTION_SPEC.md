@@ -133,8 +133,8 @@ Excel 必须包含三个工作表，表头使用以下英文列名，不得擅�
 ### 5.3 用户投稿餐厅的坐标补录
 
 - 用户投稿新餐厅时不需要填写经纬度；restaurant_submission.latitude、longitude 在待审核阶段允许为 NULL。
-- 管理员审核时打开地图位置选择界面，搜索餐厅名称，选择正确门店，并核对门店名称、地址和地图标记。
-- 若使用微信小程序 `wx.chooseLocation`，其返回的 latitude、longitude 使用 GCJ-02 坐标系，可核对门店后直接写入投稿记录，不做坐标系转换。
+- 管理员在独立 Web 管理后台打开地图 POI 搜索/选点界面，搜索餐厅名称，选择正确门店，并核对门店名称、地址和地图标记。
+- Web 地图服务必须明确返回坐标系；若返回 GCJ-02，核对门店后可直接写入投稿记录；若返回其他坐标系，必须在后端适配层可靠转换为 GCJ-02 并记录来源，禁止把 BD-09/WGS-84 数值直接写入 GCJ-02 字段。
 - 地图 POI 搜索得到的是地图点位，不是 GPS 现场定位；没有明确 accuracy 时，location_accuracy_m 留空。
 - 如果搜索结果存在同名门店且无法确认分店，或没有可靠匹配结果，暂不通过审核，先补充核验。
 - 正式 restaurant 表的 latitude、longitude 仍为 NOT NULL；管理员补齐并校验有效 GCJ-02 坐标后才能审核通过。
@@ -146,7 +146,7 @@ Excel 必须包含三个工作表，表头使用以下英文列名，不得擅�
 - `team_location_helper_search`：团队使用定位助手搜索目标地点并选择搜索结果。
 - `team_location_helper_nearby_pick`：团队使用定位助手选择附近已有点位。
 - `team_location_helper_manual_pick`：团队手动拖动地图标记到目标餐厅或实际入口。
-- `admin_map_poi_search`：管理员在地图中搜索并选择餐厅 POI。
+- `admin_map_poi_search`：管理员在 Web 管理后台地图中搜索并选择餐厅 POI。
 - `admin_verified`：管理员通过其他可靠方式核验或修正。
 
 - `location_accuracy_m` 只填写工具明确报告的现场定位精度（米）；地图 POI 搜索没有 GPS accuracy，留空。
