@@ -1,6 +1,6 @@
 # 数据库设计说明（V1.0）
 
-> 目标数据库：MySQL 8.0.16+；V1.0 数据库已在独立 MySQL 8.0.46 环境完成 13 表验收。完整空库安装入口为 database/schema_v1.0.sql；已有八表升级使用 migrations/002，GCJ-02 字段语义修订使用 migrations/003。历史 database/schema.sql 不作为 V1.0 安装入口。
+> 目标数据库：MySQL 8.0.16+；V1.0 13 张业务表已在独立 MySQL 8.0.46 环境完成验收。完整空库安装入口为 database/schema_v1.0.sql；已有八表升级使用 migrations/002，GCJ-02 字段语义修订使用 migrations/003；管理端认证支持表由 migrations/004 增量新增。历史 database/schema.sql 不作为 V1.0 安装入口。
 
 ## 1. 设计原则
 
@@ -179,12 +179,48 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 - 导入 Agent 按 import_code 匹配图片、复制到 uploads，并将最终相对路径写入 cover_image_path/image_path。
 - 用户投稿生成的正式记录不要求有 import_code，图片使用后端生成的唯一文件名。
 
-## 9. 管理员 Web 登录的数据模型影响
+## 9. 管理员 Web 登录的数据模型
 
-- V1.0 已验收的 13 表结构包含 `app_user.role`（user/admin），但没有管理员用户名和密码哈希字段，也没有独立管理员凭据表。
-- 已确认管理员通过独立 Web 后台使用用户名/密码登录，账号由项目负责人预先创建，不开放自助注册；密码必须安全哈希存储，登录后由后端签发管理端令牌。
-- 因此，现有 `schema_v1.0.sql` 不能单独实现完整的管理员用户名/密码登录。后端实现前必须补充独立管理员凭据的数据模型及迁移，并将管理员凭据映射到内部 `app_user.user_id`，以继续满足 `community_note.reviewer_id` 等审核人外键和审计关联。
-- 本轮只记录已确认的认证规则，不修改已经验收的 13 表 SQL。管理员凭据表的字段、约束、密码哈希算法及迁移测试作为下一项数据库设计任务单独评审。
+已验收的 `schema_v1.0.sql` 保持 13 张业务表不变。管理员用户名/密码登录通过迁移 004 新增两张认证支持表，不修改原业务表：
+
+### 9.1 admin_credential
+
+| 字段 | 类型 | 约束/说明 |
+|---|---|---|
+| user_id | BIGINT UNSIGNED | 主键，同时外键关联 app_user.user_id；每名管理员一条凭据 |
+| username | VARCHAR(32) ASCII | 唯一，小写，3～32 字符，格式 `[a-z0-9][a-z0-9._-]{2,31}` |
+| password_hash | VARCHAR(255) ASCII | Argon2id PHC 哈希，不保存明文密码 |
+| status | ENUM(active, disabled) | 凭据状态，默认 active |
+| failed_login_attempts | TINYINT UNSIGNED | 连续失败次数，0～5 |
+| locked_until | DATETIME NULL | 锁定截止时间 |
+| password_changed_at | DATETIME | 最近密码修改时间 |
+| last_login_at | DATETIME NULL | 最近成功登录时间 |
+| created_at / updated_at | DATETIME | 创建与更新时间 |
+
+管理员凭据必须映射到 `app_user.role=admin` 且 `app_user.status=active` 的内部用户。管理员凭据状态也必须为 active。任何一处禁用都必须拒绝登录和后续管理端请求。
+
+### 9.2 admin_session
+
+| 字段 | 类型 | 约束/说明 |
+|---|---|---|
+| token_hash | BINARY(32) | 主键，保存 SHA-256(UTF-8(token)) 摘要，不保存原始 token |
+| admin_user_id | BIGINT UNSIGNED | 外键关联 admin_credential.user_id |
+| created_at | DATETIME | 创建时间，UTC |
+| expires_at | DATETIME | 固定创建后 8 小时过期 |
+| last_used_at | DATETIME NULL | 最近使用时间 |
+| revoked_at | DATETIME NULL | 撤销时间；非 NULL 表示不可继续使用 |
+
+每次管理员登录创建一条独立会话；同一管理员可同时拥有多个会话。退出登录撤销当前会话，禁用账号时撤销该账号所有活动会话。V1.0 不提供管理端 refresh token。
+
+### 9.3 安全和初始化规则
+
+- 密码使用 Argon2id，基准参数 memory=65536 KiB、iterations=3、parallelism=1；PHC 编码字符串存入 password_hash。
+- 管理员用户名为小写 ASCII；密码长度 12～128 字符，按原样校验，不自动 trim。
+- 连续 5 次密码验证失败后锁定 15 分钟；成功登录后失败计数清零；锁定期间不接受登录。
+- 管理端 token 使用至少 32 字节密码学安全随机数生成，采用 Base64URL 编码并加 `adm_` 前缀；数据库只保存其 SHA-256 摘要。
+- 管理端会话固定有效 8 小时，不提供 refresh token；普通用户继续使用 7 天有效的服务端签名 JWT，两类令牌不得互换。
+- 管理员账号通过后端一次性 CLI/运维命令交互创建：新增 app_user(role=admin, openid=NULL, status=active) 后写入 admin_credential；不得在 SQL 中植入默认账号或密码。
+- 迁移 004 只新增 admin_credential、admin_session 两张支持表，不修改原 13 张业务表。管理员身份与 reviewer_id、updated_by 等内部用户外键继续通过 app_user.user_id 关联。
 
 ## 10. 审核事务
 
@@ -203,23 +239,26 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 - community_note(status,created_at)、community_note(user_id,created_at)。
 - community_note_image(note_id,sort_order)，并以 CHECK(sort_order BETWEEN 1 AND 9) 与唯一键保证每篇笔记最多 9 张图。
 - 两类投稿使用 (status,created_at)、(user_id,created_at)。
+- admin_credential(username) 唯一索引；admin_session(admin_user_id,revoked_at,expires_at) 支持会话校验与清理。
 - 普通模糊搜索第一版可先用 LIKE；数据量增大后再评估全文索引。
 
 ## 12. 迁移与验收
 
 - Phase 1 原八表已在独立 MySQL Community Server 8.0.46 初始化和核验：18 个外键、13 个 CHECK，原阶段 59/59 项约束测试通过。
-- V1.0 完整结构共 13 张表、27 个外键、16 个 ENFORCED CHECK；完整安装和八表升级两条路径均已实际验收。
+- V1.0 13 张业务表共 27 个外键、16 个 ENFORCED CHECK；完整安装和八表升级两条路径均已实际验收。
 - 完整空库安装：`database/schema_v1.0.sql`。
 - 八表升级新增五表：`database/migrations/002_add_community_notes_and_favorites.sql`；结构核验和 SQL 行为测试分别见 `database/validation/verify_002_community_tables.sql`、`database/validation/test_community_migration_002.sql`。
 - GCJ-02 语义修订：`database/migrations/003_standardize_coordinates_to_gcj02.sql`，只统一四个坐标字段 COMMENT，不执行坐标数值转换，不更新业务数据。
 - GCJ-02 修订后，完整安装与迁移 003 两条路径均通过原 59 项回归、新五表 SQL 行为测试、26 项补充断言及结构审计；详细证据见 `database/outputs/VALIDATION_REPORT_V1.0_GCJ02_REVISION.md`。
+- 管理端认证迁移 004：`database/migrations/004_add_admin_credentials_and_sessions.sql`，新增 2 张支持表、2 个外键和 3 个 CHECK；结构核验与事务回滚测试分别见 `database/validation/verify_004_admin_auth.sql`、`database/validation/test_admin_auth_migration_004.sql`。该迁移目前已写入仓库，尚未在 MySQL 8.0.46 实际执行，不能计入已验收结果。
+- 执行迁移 004 后，预期数据库共 15 张表（13 张业务表 + 2 张管理端认证支持表）、29 个外键、19 个 ENFORCED CHECK；此为静态结构预期，待实际执行验证。
 - 迁移 003 不代表已有开发库坐标来源已核实。实际餐厅数据和投稿坐标来源目前仍为 BLOCKED；部署到已有业务库前，必须结合原始采集凭证运行只读来源审查，不得根据数值范围猜测坐标系或自动转换。
 
 ## 13. 待确认
 
 1. MySQL 正式部署版本与方式。
-2. 管理员凭据存储的数据模型和增量迁移；现有 13 表 SQL 不含用户名/密码哈希凭据。
-3. 普通用户与管理员会话令牌的格式、有效期、刷新和撤销策略。
+2. 迁移 004 在独立 MySQL 8.0.46 环境中的执行、结构核验和事务回滚测试。
+3. 后端管理员初始化 CLI、密码重置运维流程和账号禁用后的会话撤销测试。
 4. Web 管理后台前端技术栈、地图 POI 服务商及部署方式。
 5. 分类管理权限。
 6. 驳回后重新投稿规则。
