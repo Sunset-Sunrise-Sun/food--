@@ -197,7 +197,17 @@ user_id、note_id 组成联合主键，另有 created_at；外键关联 app_user
 - 两类投稿使用 (status,created_at)、(user_id,created_at)。
 - 普通模糊搜索第一版可先用 LIKE；数据量增大后再评估全文索引。
 
-## 11. 待确认
+## 11. 迁移与验收
+
+- Phase 1 原八表已在 MySQL 8.0.46 初始化和核验：18 个外键、13 个 CHECK，原阶段 59/59 项约束测试通过；测试结束后八张表为空。
+- V1.0 新增五表迁移增加 9 个外键和 3 个 CHECK；若原八表约束不变，13 表目标结构共 27 个外键和 16 个 CHECK。
+- 增量 SQL：`database/migrations/002_add_community_notes_and_favorites.sql`，只创建五张新表，不修改原八表。
+- 结构验收：`database/validation/verify_002_community_tables.sql`。
+- 行为回归：`database/validation/test_community_migration_002.sql`，通过事务创建临时数据并回滚。
+- 新增五表脚本已编写，但尚未在 MySQL 8.0.46 实际执行；不得将新增迁移标记为验收通过。
+- 原 Phase 1 实际交付包尚未合并进仓库，因此当前迁移是增量补丁，不是可从空库安装的完整 13 表 schema。
+
+## 12. 待确认
 
 1. MySQL 正式部署版本与方式。
 2. 初始评分权重 w0。
