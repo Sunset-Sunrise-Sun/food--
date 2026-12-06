@@ -50,7 +50,7 @@ backend/
 
 - 初始模板预置餐厅编号 R0001～R0100、菜品编号 D0001～D0100。
 - 餐厅图片使用餐厅 import_code 命名，例如 R0001.jpg。
-- 菜品图片使用菜品 import_code 命名，例如 D0001.jpg。
+- 菜品图片使用菜品 import_code 命名，例如 D0001.jpg；菜品图片文件名只包含菜品 D 编号，不拼接所属餐厅 R 编号。菜品与餐厅的关联由 Excel 的 restaurant_import_code 字段维护。
 - 图片按对象类型分别放入对应目录。
 - Excel 不填写图片路径；导入 Agent 按 import_code 自动匹配图片。
 - 导入 Agent 校验文件存在、实际图片格式、图片可解码性及编号唯一性。
