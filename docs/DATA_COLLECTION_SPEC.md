@@ -8,7 +8,7 @@
 
 ## 2. 数据包结构
 
-一个 Excel 文件配合独立图片目录：
+一个 Excel 文件配合独立图片目录。模板可由 `database/templates/generate_food_data_template.py` 生成，输出工作簿预置 100 个餐厅编号和 100 个菜品编号：
 
 ~~~text
 中深觅食_初始数据/

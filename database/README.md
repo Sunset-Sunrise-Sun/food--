@@ -8,7 +8,8 @@
 - `database/validation/verify_002_community_tables.sql`：核验新增五表的结构、外键、CHECK 和索引。
 - `database/validation/test_community_migration_002.sql`：验证新增表的 CHECK、唯一键、外键和级联行为。
 - `database/validation/inspect_coordinate_sources.sql`：已有业务库坐标来源只读审查模板；不能单凭字段值或数值范围判断坐标系。
-- `database/outputs/VALIDATION_REPORT_V1.0_GCJ02_REVISION.md`：GCJ-02 修订验收报告。
+- `database/outputs/VALIDATION_REPORT_V1.0_GCJ02_REVISION.md`：GCJ-02 修订验收摘要；完整执行日志和 SHA-256 保护清单随原始数据库交付包保存。
+- `database/templates/generate_food_data_template.py`：生成三工作表初始 Excel 模板，预置 R0001～R0100、D0001～D0100。
 
 `database/schema.sql` 是历史八表草案，不是 V1.0 完整安装入口；不得用它覆盖已验收数据库。
 

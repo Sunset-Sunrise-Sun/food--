@@ -46,6 +46,7 @@
 | [ER 图](docs/ER_DIAGRAM.md) | Mermaid 实体关系图及关系说明 |
 | [图片存储规范](docs/IMAGE_STORAGE.md) | 图片上传、路径、格式兼容、初始数据图片命名和备份 |
 | [数据采集规范](docs/DATA_COLLECTION_SPEC.md) | Excel 工作表、编号、图片目录、坐标采集和导入规则 |
+| [Excel 模板生成脚本](database/templates/generate_food_data_template.py) | 生成含 100 个餐厅编号、100 个菜品编号的三表工作簿 |
 | [餐厅坐标采集规范](docs/LOCATION_CAPTURE_TOOL_PLAN.md) | 团队现场坐标采集、管理员地图搜索补录、坐标系和排序规则 |
 | [API 契约草案](docs/API_CONTRACT_DRAFT.md) | 前后端接口清单；尚未冻结 |
 | [开发协作规则](docs/DEVELOPMENT_RULES.md) | 团队分工、Agent 工作约束和开发原则 |
