@@ -105,7 +105,7 @@ SOURCE database/validation/test_admin_auth_migration_004.sql;
 
 - `admin_credential.user_id` 一对一映射 `app_user.user_id`；管理员必须同时满足 app_user.role=admin、app_user.status=active、admin_credential.status=active。
 - 管理员用户名唯一，使用小写 ASCII；密码只保存 Argon2id PHC 哈希。
-- 连续 5 次密码验证失败锁定 15 分钟；成功登录后失败计数清零。
+- 连续 5 次密码验证失败锁定 15 分钟；锁定期结束后，下一次密码校验前重置计数；成功登录后清零。
 - `admin_session` 只保存不透明管理端 token 的 SHA-256 摘要；原始 token 只在登录响应中返回一次。
 - 管理端会话有效 8 小时，不提供 refresh token；退出登录撤销当前会话，禁用管理员时撤销其全部活动会话。
 - 迁移 004 不插入默认管理员账号或密码。管理员账号必须由后端一次性 CLI/运维命令交互创建，不得在 SQL、仓库或日志中保存明文密码。
