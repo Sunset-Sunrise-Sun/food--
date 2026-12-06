@@ -37,30 +37,22 @@
 
 | 文档 | 内容 |
 |---|---|
-| [V1.0 统一开发基线](docs/V1.0_DEVELOPMENT_BASELINE.md) | 产品范围、社区笔记、页面结构、GCJ-02 地图、数据库目标、API 能力和验收标准；当前唯一规则依据 |
-
-| [前端 V2 审查报告](docs/FRONTEND_V2_AUDIT.md) | 本次前端压缩包的实际能力、与 V1.0 决策的差异及开发优先级 |
+| [V1.0 统一开发基线](docs/V1.0_DEVELOPMENT_BASELINE.md) | 产品范围、页面结构、评分、地图、数据库、API 能力和验收标准；当前唯一规则依据 |
+| [前端 V2 审查报告](docs/FRONTEND_V2_AUDIT.md) | 前端交付快照、与正式方案的差异及改造优先级 |
 | [Web 管理后台功能说明](docs/ADMIN_WEB_CONSOLE_SPEC.md) | 独立 Web 管理端的登录、模块范围、权限边界和验收要求 |
-
-| 文档 | 内容 |
-|---|---|
-| [产品需求说明](docs/PRODUCT_SPEC.md) | 产品定位、用户端/管理端功能、业务流程和已确认规则 |
-| [数据库设计说明](docs/DATABASE_DESIGN.md) | V1.0 13 张业务表、字段、关系、评分、距离、坐标和约束 |
-| [ER 图](docs/ER_DIAGRAM.md) | Mermaid 实体关系图及关系说明 |
-| [图片存储规范](docs/IMAGE_STORAGE.md) | 图片上传、路径、格式兼容、初始数据图片命名和备份 |
-| [数据采集规范](docs/DATA_COLLECTION_SPEC.md) | Excel 工作表、编号、图片目录、坐标采集和导入规则 |
-| [Excel 模板生成脚本](database/templates/generate_food_data_template.py) | 生成含 100 个餐厅编号、100 个菜品编号的三表工作簿 |
-| [餐厅坐标采集规范](docs/LOCATION_CAPTURE_TOOL_PLAN.md) | 团队现场坐标采集、管理员地图搜索补录、坐标系和排序规则 |
-| [API 契约草案](docs/API_CONTRACT_DRAFT.md) | 前后端接口清单；尚未冻结 |
-| [开发协作规则](docs/DEVELOPMENT_RULES.md) | 团队分工、Agent 工作约束和开发原则 |
+| [产品需求说明](docs/PRODUCT_SPEC.md) | 产品定位、用户端/管理端功能及业务流程 |
 | [决策与待确认事项](docs/DECISIONS.md) | 已确认决策、建议方案及未决问题 |
-| [数据库迁移说明](database/README.md) | 保护已验收八表、执行新增五表迁移和结构验收的步骤 |
-| [V1.0 五表增量迁移](database/migrations/002_add_community_notes_and_favorites.sql) | 只新增社区笔记和收藏关系，不修改原八表 |
-| [五表结构验收 SQL](database/validation/verify_002_community_tables.sql) | 核验新增表、外键、CHECK、唯一键和字段类型 |
-| [五表行为回归 SQL](database/validation/test_community_migration_002.sql) | 事务内测试 CHECK、唯一键、外键与级联清理，完成后回滚临时数据 |
-| [完整 13 表安装 SQL](database/schema_v1.0.sql) | V1.0 完整空库初始化，MySQL 8.0.16+，已在 8.0.46 验收 |
-| [旧版八表 DDL 草案](database/schema.sql) | 历史草案，不作为 V1.0 安装入口 |
-| [GCJ-02 坐标语义迁移](database/migrations/003_standardize_coordinates_to_gcj02.sql) | 只修改四个坐标字段 COMMENT，不转换业务数据值 |
+| [数据库设计说明](docs/DATABASE_DESIGN.md) | V1.0 13 张业务表、关系、评分、距离和管理员凭据扩展影响 |
+| [ER 图](docs/ER_DIAGRAM.md) | Mermaid 实体关系图及关系说明 |
+| [API 契约草案](docs/API_CONTRACT_DRAFT.md) | 小程序与 Web 管理后台共用的 API 能力清单；字段级契约待冻结 |
+| [数据采集规范](docs/DATA_COLLECTION_SPEC.md) | 三人 Excel 工作簿、编号、图片目录、坐标采集和导入规则 |
+| [餐厅坐标采集规范](docs/LOCATION_CAPTURE_TOOL_PLAN.md) | 三人坐标采集、管理员 Web 地图 POI 补录、坐标系和排序规则 |
+| [图片存储规范](docs/IMAGE_STORAGE.md) | 图片上传、路径、格式兼容、初始数据图片命名和备份 |
+| [Excel 模板生成脚本](database/templates/generate_food_data_template.py) | 生成餐厅、菜品、分类三个工作表的初始模板 |
+| [开发协作规则](docs/DEVELOPMENT_RULES.md) | 团队分工、Agent 工作约束和开发原则 |
+| [数据库迁移说明](database/README.md) | 13 表数据库安装、迁移和结构验收 |
+| [完整 13 表安装 SQL](database/schema_v1.0.sql) | V1.0 完整空库初始化；已在 MySQL 8.0.46 验收 |
+| [GCJ-02 坐标语义迁移](database/migrations/003_standardize_coordinates_to_gcj02.sql) | 统一坐标字段 COMMENT，不转换业务数据值 |
 
 ## 数据库概览
 
@@ -89,6 +81,7 @@ restaurant 和 dish 使用 import_code 作为初始数据导入编号；数据�
 - 原 Phase 1 回归各 59/59；新增五表 SQL 行为测试通过，26 项补充断言各路径均 26/26。
 - GCJ-02 修订迁移 003 只统一四个坐标字段 COMMENT，不转换或更新任何业务坐标值。
 - 已有开发库的实际坐标来源尚未核实；部署到已有业务库前必须完成来源审查，不能把字段 COMMENT 变化当作数据转换。
+- 当前 13 表 SQL 尚未包含管理员 Web 登录所需的用户名/密码哈希凭据；管理员凭据数据模型和增量迁移需单独设计、评审和测试，不改变已验收 13 表成果。
 
 ## 社区笔记
 
