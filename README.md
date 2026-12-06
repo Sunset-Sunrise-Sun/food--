@@ -73,6 +73,11 @@ V1.0 以原八张基础表为基础，增量新增五张社区/收藏表，共 1
 12. note_like：用户点赞笔记。
 13. note_favorite：用户收藏笔记。
 
+管理端认证支持表（由迁移 004 增量创建，不计入上述 13 张业务表）：
+
+14. admin_credential：管理员用户名、Argon2id 密码哈希及账号安全状态。
+15. admin_session：管理员不透明会话 token 的 SHA-256 摘要、有效期和撤销状态。
+
 restaurant 和 dish 使用 import_code 作为初始数据导入编号；数据库自增主键 restaurant_id、dish_id 仍用于业务外键。
 
 ## 数据库验收状态
@@ -82,7 +87,7 @@ restaurant 和 dish 使用 import_code 作为初始数据导入编号；数据�
 - 原 Phase 1 回归各 59/59；新增五表 SQL 行为测试通过，26 项补充断言各路径均 26/26。
 - GCJ-02 修订迁移 003 只统一四个坐标字段 COMMENT，不转换或更新任何业务坐标值。
 - 已有开发库的实际坐标来源尚未核实；部署到已有业务库前必须完成来源审查，不能把字段 COMMENT 变化当作数据转换。
-- 管理员认证迁移 004 已新增 admin_credential、admin_session 两张支持表的 DDL 和验证脚本；尚待在独立 MySQL 8.0.46 环境实际执行，不计入已验收 13 张业务表成果。
+- 管理员认证迁移 004 已新增 admin_credential、admin_session 两张支持表的 DDL 和验证脚本；尚待在独立 MySQL 8.0.46 环境实际执行。执行后预期共 15 张表、29 个外键、19 个 ENFORCED CHECK；在实际验收前不计入已验收成果。
 
 ## 社区笔记
 
