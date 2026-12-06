@@ -11,7 +11,7 @@
 --
 -- 执行顺序：
 --   全新库：schema_v1.0.sql -> 本迁移 004
---   原八表库：migration 002 -> 核验 -> migration 003（完成坐标来源审查后）-> 本迁移 004
+--   原八表库：migration 002 -> 核验至 13 张业务表；migration 003（完成坐标来源审查后）与本迁移 004 相互独立
 --
 -- 预检：应返回 13，且 app_user.user_id 为 BIGINT UNSIGNED。
 SELECT COUNT(*) AS existing_v1_business_table_count
