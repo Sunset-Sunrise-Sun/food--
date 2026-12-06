@@ -10,7 +10,8 @@
 - `database/validation/test_community_migration_002.sql`：验证新增业务表的 CHECK、唯一键、外键和级联行为。
 - `database/validation/inspect_coordinate_sources.sql`：已有业务库坐标来源只读审查模板；不能单凭字段值或数值范围判断坐标系。
 - `database/validation/verify_004_admin_auth.sql`：只读核验迁移 004 的表、字段、索引、外键和 CHECK。
-- `database/validation/test_admin_auth_migration_004.sql`：迁移 004 最小行为测试；使用事务并最终 ROLLBACK，不创建持久测试账号。
+- `database/validation/test_admin_auth_migration_004.sql`：迁移 004 正向关联与反向约束测试；覆盖管理员/凭据/会话关联、用户名格式、失败次数上限、会话过期和孤立会话外键；使用事务并最终 ROLLBACK，不创建持久测试账号。
+- `.github/workflows/admin-auth-migration-004.yml`：在 MySQL 8.0.46 服务容器中自动执行完整 13 表安装、迁移 004、结构核验和行为测试，并断言迁移后总表数/外键/CHECK 数量。
 - `database/outputs/VALIDATION_REPORT_V1.0_GCJ02_REVISION.md`：13 张业务表 GCJ-02 修订验收摘要；不包含迁移 004 的执行结果。
 - `database/templates/generate_food_data_template.py`：生成三工作表初始 Excel 模板。
 
