@@ -29,7 +29,7 @@
 - 小程序与独立 Web 管理后台共用 FastAPI 后端和 MySQL，前端只通过 REST API 访问业务数据。
 - 导航采用微信小程序原生 wx.openLocation()；传入 GCJ-02 坐标，并在华为和 iPhone 真机上验证实际导航效果。
 - 图片采用方案 A：业务表直接保存单张图片相对路径，图片文件放在后端 uploads/；不建立独立图片表。
-- 初始数据使用 Excel xlsx + 独立图片目录；模板预置餐厅编号 R0001～R0100、菜品编号 D0001～D0100，图片分别按对应 import_code 命名，Excel 不填写图片路径，由导入 Agent 自动匹配。
+- 初始数据使用 Excel xlsx + 独立图片目录；餐厅编号 R0001～R0100、菜品编号 D0001～D0100 为两套独立编号，菜品通过 restaurant_import_code 关联餐厅；图片分别按 R/D 编号命名，Excel 不填写图片路径，由导入 Agent 自动匹配。三名采集员的菜品编号区间必须互不重叠，初始分类由采集同学统一整理。
 - restaurant 和 dish 正式表保留可空唯一 import_code；初始导入数据填写，用户投稿产生的正式记录可以为 NULL。
 - MySQL 数据库与 uploads/ 目录分别备份，恢复时使用相互对应的备份批次。
 
